@@ -40,11 +40,11 @@ function mlBody(){const T=ML.tab==='photo';
  <div class="mlGrid" id="mlGrid"></div>
  <p class="mlNote">${ic('shield-check')}${T?'صور من <b>Openverse</b> في الملكية العامة فقط، فلا تحتاج ذكر المصدر.':'أيقونات ورسومات من <b>Iconify</b> بتراخيص مفتوحة.'} تُخفى النتائج التي فيها أشخاص أو حيوانات؛ راجعي الصورة قبل استخدامها.</p>`}
 /* turns the chosen item into an image stored with the lesson */
-function mlToData(x,kind,size){kind=kind||(ML.tab==='photo'?'photo':'icon');return new Promise(async res=>{const max=size||(kind==='photo'?800:512);
+function mlToData(x,kind,size,qual){kind=kind||(ML.tab==='photo'?'photo':'icon');return new Promise(async res=>{const max=size||(kind==='photo'?800:512);
  try{let src=x.thumb,blobUrl=null;if(kind==='icon'){const r=await fetch(x.thumb);const t=await r.text();blobUrl=URL.createObjectURL(new Blob([t],{type:'image/svg+xml'}));src=blobUrl}
   const im=new Image();im.crossOrigin='anonymous';im.referrerPolicy='no-referrer';
   im.onload=()=>{try{const w0=im.naturalWidth||max,h0=im.naturalHeight||max,s=kind==='icon'?max/Math.max(w0,h0):Math.min(1,max/Math.max(w0,h0)),c=document.createElement('canvas');c.width=Math.round(w0*s);c.height=Math.round(h0*s);const g=c.getContext('2d');
-    if(kind==='photo'){g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height)}g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL(kind==='photo'?'image/jpeg':'image/png',.85))}catch(e){res(kind==='photo'?x.thumb:null)}finally{if(blobUrl)URL.revokeObjectURL(blobUrl)}};
+    if(kind==='photo'){g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height)}g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL(kind==='photo'?'image/jpeg':'image/png',qual||.85))}catch(e){res(kind==='photo'?x.thumb:null)}finally{if(blobUrl)URL.revokeObjectURL(blobUrl)}};
   im.onerror=()=>{if(blobUrl)URL.revokeObjectURL(blobUrl);res(null)};im.src=src}catch(e){res(null)}})}
 /* dialog: resolves to an image (data URL) or null */
 function openMediaLib(tab){if(tab)ML.tab=tab;if(ML.tab!==ML._last){ML.items=[];ML._last=ML.tab}
@@ -65,7 +65,7 @@ function openMediaLib(tab){if(tab)ML.tab=tab;if(ML.tab!==ML._last){ML.items=[];M
 const ML_REQ=/^(photo|icon):([a-z][a-z -]{1,38})$/;
 async function mlFirst(kind,q){
  try{if(kind==='photo'){const r=await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license=cc0,pdm&page_size=20&mature=false`);if(!r.ok)return null;const j=await r.json();
-   for(const x of (j.results||[]).filter(x=>x.thumbnail&&!mlBlocked([x.title,...(x.tags||[]).map(t=>t&&t.name)].join(' '))).slice(0,4)){const v=await mlToData({thumb:x.thumbnail},'photo',520);if(v&&v.startsWith('data:'))return v}return null}
+   for(const x of (j.results||[]).filter(x=>x.thumbnail&&!mlBlocked([x.title,...(x.tags||[]).map(t=>t&&t.name)].join(' '))).slice(0,4)){const v=await mlToData({thumb:x.thumbnail},'photo',440,.72);if(v&&v.startsWith('data:'))return v}return null}
   for(const set of [ML_SETS.color[1],ML_SETS.flat[1]]){const r=await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(q)}&limit=24&prefixes=${set}`);if(!r.ok)continue;const j=await r.json();
    for(const n of (j.icons||[]).filter(n=>!mlBlocked(n.split(':')[1])).slice(0,3)){const[p,i]=n.split(':');const v=await mlToData({thumb:`https://api.iconify.design/${p}/${i}.svg`},'icon',320);if(v)return v}}
   return null}catch(e){return null}}

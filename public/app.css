@@ -1026,3 +1026,5 @@ select option{color:#111;background:#fff}
 .el-box.bx-soft{border-radius:3.2cqmin;box-shadow:0 1.2cqmin 3.2cqmin rgba(15,23,42,.14)}
 .el-box.bx-blob{border-radius:46% 54% 42% 58%/55% 45% 55% 45%;opacity:.9}
 .el-box.bx-band{border-radius:0;box-shadow:0 1cqmin 2cqmin rgba(15,23,42,.15)}
+.pf.pf-wide{aspect-ratio:16/10;background:#fff;padding:2.2cqi;border-radius:4cqi;box-shadow:0 2.4cqi 5cqi rgba(15,23,42,.22);rotate:-1deg}
+.pf.pf-wide img{border-radius:2.6cqi;object-fit:cover}
