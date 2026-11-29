@@ -45,8 +45,12 @@ function officialHead(leftHTML){const b=BRAND(),dots='................';
 const num=v=>{const n=parseFloat(en(v));return isNaN(n)?0:n};
 
 let _tt=0;
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('on'),2000)}
-function openDialog(html,o={}){const d=document.createElement('div');d.className='dlg';d.innerHTML=`<div class="dbox ${o.wide?'wide':''}" role="dialog" aria-modal="true"><button class="ib x" data-close aria-label="إغلاق">${ic('x')}</button>${html}</div>`;document.body.appendChild(d);
+/* windows, toasts and confetti must live inside the full-screen element (presentation/game), or the browser hides them */
+const uiHost=()=>document.fullscreenElement||document.body;
+function uiEl(id,tag){let e=document.getElementById(id);if(!e){e=document.createElement(tag);e.id=id;if(id==='toast'){e.setAttribute('role','status');e.setAttribute('aria-live','polite')}}const h=uiHost();if(e.parentElement!==h)h.appendChild(e);return e}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)['toast','fx'].forEach(id=>{const e=document.getElementById(id);if(e&&e.parentElement!==document.body)document.body.appendChild(e)})});
+function toast(m){const t=uiEl('toast','div');t.textContent=m;t.classList.add('on');clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('on'),2000)}
+function openDialog(html,o={}){const d=document.createElement('div');d.className='dlg';d.innerHTML=`<div class="dbox ${o.wide?'wide':''}" role="dialog" aria-modal="true"><button class="ib x" data-close aria-label="إغلاق">${ic('x')}</button>${html}</div>`;uiHost().appendChild(d);
  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))closeDialog(d)});d._onClose=o.onClose;icons();if(o.onMount)o.onMount(d);const f=$('input,textarea,select',d);if(f&&o.focus!==false)setTimeout(()=>f.focus(),30);return d}
 function closeDialog(d){if(!d||!d.isConnected)return;d.remove();const c=d._onClose;d._onClose=null;c&&c()}
 function confirmBox(msg,ok='تأكيد'){return new Promise(res=>{const d=openDialog(`<h2 class="dh">${esc(msg)}</h2><div class="acts"><button class="btn pri" data-ok>${ok}</button><button class="btn sec" data-close>إلغاء</button></div>`,{onClose:()=>res(false),focus:false});$('[data-ok]',d).onclick=()=>{d._onClose=null;d.remove();res(true)}})}
@@ -57,7 +61,7 @@ function sfx(k){if(SND.muted)return;try{AC=AC||new(window.AudioContext||window.w
  const seq={win:[[523,0],[659,.09],[784,.18],[1046,.27]],no:[[300,0],[220,.14]],tap:[[740,0]],pop:[[900,0],[1200,.04]],flip:[[600,0],[800,.05]],tick:[[1000,0]],end:[[523,0],[659,.14],[784,.28],[1046,.42],[784,.58],[1046,.72]],star:[[880,0],[1175,.08],[1568,.16]]}[k]||[[600,0]],t0=AC.currentTime;
  for(const[f,d]of seq){const o=AC.createOscillator(),g=AC.createGain();o.type=k==='no'?'sine':'triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t0+d);g.gain.exponentialRampToValueAtTime(.2,t0+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+d+(k==='tap'||k==='tick'?.07:.26));o.connect(g).connect(AC.destination);o.start(t0+d);o.stop(t0+d+.3)}}catch(e){}}
 let parts=[],fxraf=0;
-function confetti(n=120){if(reduced())return;const fx=$('#fx');fx.width=innerWidth;fx.height=innerHeight;const cols=['#ffc800','#0284c7','#ea580c','#db2777','#16a34a','#7c3aed'];
+function confetti(n=120){if(reduced())return;const fx=uiEl('fx','canvas');fx.width=innerWidth;fx.height=innerHeight;const cols=['#ffc800','#0284c7','#ea580c','#db2777','#16a34a','#7c3aed'];
  for(let i=0;i<n;i++)parts.push({x:innerWidth/2+(Math.random()-.5)*260,y:innerHeight*.45,vx:(Math.random()-.5)*18,vy:-Math.random()*16-5,r:Math.random()*7+5,c:cols[i%6],a:Math.random()*6,life:0});
  if(!fxraf)fxraf=requestAnimationFrame(fxStep)}
 function fxStep(){const fx=$('#fx'),c=fx.getContext('2d');c.clearRect(0,0,fx.width,fx.height);parts=parts.filter(p=>p.life<130&&p.y<fx.height+30);
