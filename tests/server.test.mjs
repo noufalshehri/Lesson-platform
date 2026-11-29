@@ -186,3 +186,21 @@ test('OpenAI: only the key is required; newer models retried with max_completion
   const st = await call('GET', '/ai/admin/stats', undefined, 'admin'); assert.equal(st.body.providers.openai.configured, true);
   assert.ok(!JSON.stringify(st.body).includes('sk-test'));
 });
+
+test('AI scope: several lessons and a whole unit for quizzes, worksheets and games', async () => {
+  const { validateInput, buildPrompt } = await import('../lib/ai/modules.js');
+  const base = { stage: 'المرحلة الابتدائية', grade: 'الثاني الابتدائي', subject: 'العلوم' };
+  const many = validateInput('quiz', { ...base, scope: 'lessons', lessons: ['حالات الماء', 'دورة الماء', 'المحافظة على الماء'], count: 30 });
+  assert.equal(many.scope, 'lessons'); assert.equal(many.lessons.length, 3); assert.equal(many.count, 30);
+  assert.match(buildPrompt('quiz', many).user, /عدة دروس[\s\S]*دورة الماء[\s\S]*وزّع/);
+  const unit = validateInput('worksheet', { ...base, scope: 'unit', unit: 'الماء من حولنا', lessons: 'حالات الماء\nدورة الماء' });
+  assert.equal(unit.lesson, 'الماء من حولنا'); assert.equal(unit.lessons.length, 2);
+  assert.match(buildPrompt('worksheet', unit).user, /الوحدة كاملة «الماء من حولنا»/);
+  const bare = validateInput('game', { ...base, scope: 'unit', unit: 'النباتات', gameType: 'star' });
+  assert.match(buildPrompt('game', bare).user, /حدّد من ٣ إلى ٦ موضوعات/);
+  assert.throws(() => validateInput('quiz', { ...base, scope: 'lessons', lessons: ['درس واحد'] }));
+  assert.throws(() => validateInput('quiz', { ...base, scope: 'unit', unit: '' }));
+  // scope is ignored outside quizzes/worksheets/games, and single-lesson counts keep their old limits
+  assert.equal(validateInput('presentation', { ...base, scope: 'unit', unit: 'x y', lesson: 'حالات الماء' }).scope, 'lesson');
+  assert.equal(validateInput('quiz', { ...base, lesson: 'حالات الماء', count: 40 }).count, 25);
+});
