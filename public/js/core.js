@@ -31,9 +31,16 @@ function slideBrand(){const b=BRAND();if(!b.moe&&!b.name&&!b.school)return '';
 function certHead(){const b=BRAND();const reg=b.region?'الإدارة العامة للتعليم '+(/^ب/.test(b.region)?b.region:'ب'+b.region):'',sch=b.school?(/^مدرس/.test(b.school)?b.school:'مدرسة '+b.school):'';
  const lines=[...(b.moe?['المملكة العربية السعودية','وزارة التعليم',reg]:[]),sch].filter(Boolean);if(!b.moe&&!lines.length)return '';
  return `<div class="cHd"><div class="cHr">${lines.map(esc).join('<br>')}</div>${b.moe?`<img src="${MOE_SRC}" alt="وزارة التعليم">`:'<span></span>'}<div></div></div>`}
-function officialHead(){const b=BRAND(),dots='................';
+/* on-screen official header (journey): ministry lines on the right, logo in the middle, teacher on the left */
+function screenHead(cls){const b=BRAND();if(!b.moe&&!b.name&&!b.school)return '';
+ const reg=b.region?'الإدارة العامة للتعليم '+(/^ب/.test(b.region)?b.region:'ب'+b.region):'',sch=b.school?(/^مدرس/.test(b.school)?b.school:'مدرسة '+b.school):'';
+ const lines=[...(b.moe?['المملكة العربية السعودية','وزارة التعليم']:[]),b.moe?reg:'',sch].filter(Boolean);
+ return `<div class="scrH ${cls||''}"><div class="scrR">${lines.map(esc).join('<br>')}</div>${b.moe?`<img src="${MOE_SRC}" alt="وزارة التعليم" draggable="false">`:'<span></span>'}<div class="scrL">${b.name?'المعلمة: '+esc(b.name):''}</div></div>`}
+/* official header with a custom left column (exam papers: subject, grade, time, date) */
+const officialHeadL=leftHTML=>officialHead(leftHTML);
+function officialHead(leftHTML){const b=BRAND(),dots='................';
  const sch=b.school?(/^مدرس/.test(b.school)?b.school:'مدرسة '+b.school):'مدرسة: '+dots,reg=b.region?'الإدارة العامة للتعليم '+(/^ب/.test(b.region)?b.region:'ب'+b.region):'الإدارة العامة للتعليم بمنطقة '+dots;
- const right=`${b.moe?'المملكة العربية السعودية<br>وزارة التعليم<br>'+esc(reg)+'<br>':''}${esc(sch)}`,left=b.name?'المعلمة: '+esc(b.name):'';
+ const right=`${b.moe?'المملكة العربية السعودية<br>وزارة التعليم<br>'+esc(reg)+'<br>':''}${esc(sch)}`,left=leftHTML!=null?leftHTML:(b.name?'المعلمة: '+esc(b.name):'');
  return `<div class="offH${b.moe?'':' plain'}"><div>${right}</div>${b.moe?`<img src="${MOE_SRC}" alt="وزارة التعليم">`:'<span></span>'}<div>${left}</div></div>`}
 const num=v=>{const n=parseFloat(en(v));return isNaN(n)?0:n};
 

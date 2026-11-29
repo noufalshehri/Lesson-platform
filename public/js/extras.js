@@ -106,7 +106,7 @@ function crExams(p,c){c.exams=c.exams||[];
   if(x&&d.xadd){x.qs.push(newQ(d.xadd));crSave();exBody(c);const all=$$('.exQ');all[all.length-1]?.scrollIntoView({behavior:'smooth',block:'center'});return}
   if(x&&d.xqdel){x.qs=x.qs.filter(q=>q.id!==d.xqdel);crSave();return exBody(c)}
   if(x&&(d.xup||d.xdn)){const i=x.qs.findIndex(q=>q.id===(d.xup||d.xdn)),j=i+(d.xup?-1:1);if(j<0||j>=x.qs.length)return;[x.qs[i],x.qs[j]]=[x.qs[j],x.qs[i]];crSave();return exBody(c)}
-  if(x&&d.xprint){if(!x.qs.length)return toast('أضيفي أسئلة أولًا');const v=d.xprint;return v==='key'?printHTML(`نموذج الإجابة · ${x.title}`,examKey(x,'A')+'<div class="pgb"></div>'+examKey(x,'B')):printHTML(x.title,examPaper(x,v))}
+  if(x&&d.xprint){if(!x.qs.length)return toast('أضيفي أسئلة أولًا');const v=d.xprint;return v==='key'?printHTML(`نموذج الإجابة · ${x.title}`,examKey(x,'A')+'<div class="pgb"></div>'+examKey(x,'B'),{head:examHead(x)}):printHTML(x.title,examPaper(x,v),{head:examHead(x),noTitle:1})}
   if(x&&b.hasAttribute('data-xtoas')){if(x.asId&&c.as.some(a=>a.id===x.asId))return toast('هذا الاختبار مضاف لجدول الدرجات');const a={id:uid(),n:x.title.slice(0,50),t:'اختبار',max:exTotal(x)||10,date:isoDay()};c.as.push(a);x.asId=a.id;crSave();toast('أُضيف إلى جدول الدرجات، سجّلي الدرجات من تبويب «الدرجات»');return exBody(c)}
   if(d.xan){EX.as=d.xan;return exBody(c)}
   if(b.hasAttribute('data-anprint')){const a=c.as.find(x=>x.id===EX.as);return printHTML(`تحليل نتائج: ${a.n}`,$('#anRep').innerHTML)}
@@ -145,8 +145,12 @@ function exQHTML(q,i,n){const nm='xa_'+q.id;let body='';
  <textarea class="in" rows="2" data-xq="${esc(q.id)}" data-f="q" placeholder="نص السؤال" maxlength="400">${esc(q.q)}</textarea>${body}</article>`}
 function examOrder(x,ver){const rnd=seeded(x.id+ver),secs=['mcq','tf','fill','open'].map(t=>{let qs=x.qs.filter(q=>q.t===t);if(ver==='B'){qs=sShuffle(qs,rnd).map(q=>{if(q.t!=='mcq')return q;const idx=sShuffle(q.o.map((_,k)=>k).filter(k=>String(q.o[k]).trim()),rnd);return{...q,o:idx.map(k=>q.o[k]),a:idx.indexOf(+q.a)}})}else qs=qs.map(q=>q.t==='mcq'?(()=>{const idx=q.o.map((_,k)=>k).filter(k=>String(q.o[k]).trim());return{...q,o:idx.map(k=>q.o[k]),a:idx.indexOf(+q.a)}})():q);return{t,qs}}).filter(s=>s.qs.length);return secs}
 const fillQ=s=>esc(s).replace(/(\.{3,}|…+|_{2,})/g,'<span class="exBl"></span>');
-function examPaper(x,ver){const secs=examOrder(x,ver),tot=exTotal(x);let n=0;
- return `<table class="crTbl exHdr"><tr><th>المدرسة</th><td>${esc(ME.p.school||'')}</td><th>المادة</th><td>${esc(x.subj||'')}</td><th>الزمن</th><td>${ar(x.dur)} دقيقة</td></tr><tr><th>اسم ${STU()}</th><td colspan="3"></td><th>الصف</th><td>${esc(x.grade||'')}</td></tr><tr><th>المعلمة</th><td>${esc(ME.p.name||'')}</td><th>النموذج</th><td>${ver==='B'?'(ب)':'(أ)'}</td><th>الدرجة</th><td>&nbsp;&nbsp;&nbsp;&nbsp; من ${ar(tot)}</td></tr></table>
+const examHead=x=>officialHeadL(`المادة: ${esc(x.subj||'..........')}<br>الصف: ${esc(x.grade||'..........')}<br>الزمن: ${ar(x.dur)} دقيقة<br>التاريخ: &nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;/ ١٤٤&nbsp;&nbsp;هـ${ME.p&&ME.p.name?'<br>المعلمة: '+esc(ME.p.name):''}`);
+function examPaper(x,ver){const secs=examOrder(x,ver),tot=exTotal(x);let n=0;const st=secs.map(s=>s.qs.reduce((a,q)=>a+(num(q.pts)||0),0));
+ return `<h1 class="exT1">${esc(x.title)}${ver==='B'?' · النموذج (ب)':''}</h1>
+ <table class="crTbl exStu"><tr><th>اسم ${STU()}</th><td class="exNm"></td><th>الفصل</th><td></td><th>رقم الجلوس</th><td></td></tr></table>
+ <table class="crTbl exGr"><tr><th>السؤال</th>${secs.map((s,i)=>`<th>${ORD[i]||ar(i+1)}</th>`).join('')}<th>المجموع</th></tr><tr><th>الدرجة</th>${st.map(v=>`<td><small>من ${ar(v)}</small></td>`).join('')}<td><small>من ${ar(tot)}</small></td></tr></table>
+ <div class="exSig"><span>الدرجة كتابة: ........................................</span><span>المصحِّحة: ................</span><span>المراجِعة: ................</span></div>
  ${x.ins?`<p class="exIns">${esc(x.ins)}</p>`:''}
  ${secs.map((s,si)=>`<section class="exSec"><h2>السؤال ${ORD[si]||ar(si+1)}: ${qSecTitle(s.t)} <small>(${ar(s.qs.reduce((a,q)=>a+(num(q.pts)||0),0))} درجة)</small></h2><ol>${s.qs.map(q=>{n++;
   if(q.t==='mcq')return `<li><p>${esc(q.q)}</p><div class="exPO">${q.o.map((o,k)=>`<span>${'أبجد'[k]}) ${esc(o)}</span>`).join('')}</div></li>`;
@@ -158,7 +162,7 @@ function examKey(x,ver){const secs=examOrder(x,ver);return `<h2>نموذج ال�
 function exAnalysis(b,c){if(!c.as.length){b.innerHTML=`<div class="empty sm">${ic('table-2')}<h3>لا توجد تقييمات بعد</h3><p class="note">أضيفي اختبارًا في تبويب «الدرجات» وسجّلي الدرجات، أو ابني ورقة اختبار ثم «أضيفيه لجدول الدرجات».</p></div>`;return}
  const a=c.as.find(x=>x.id===EX.as)||c.as[c.as.length-1];EX.as=a.id;
  const rows=c.students.map(s=>({s,v:asPct(c,a,s.id),raw:(c.gr[a.id]||{})[s.id]})),got=rows.filter(r=>r.v!=null),P=got.map(r=>r.v),R=got.map(r=>+r.raw);
- const bands=[['ممتاز','٩٠ فأعلى',v=>v>=90,'#16a34a'],['جيد جدًا','٨٠–٨٩',v=>v>=80&&v<90,'#0284c7'],['جيد','٦٥–٧٩',v=>v>=65&&v<80,'#ca8a04'],['مقبول','٥٠–٦٤',v=>v>=50&&v<65,'#ea580c'],['يحتاج دعمًا','أقل من ٥٠',v=>v<50,'#dc2626']].map(([l,r,f,col])=>({l,r,col,n:P.filter(f).length}));
+ const bands=[['ممتاز','٩٠ فأعلى',v=>v>=90,'#16a34a'],['جيد جدًا','٨٠–٨٩',v=>v>=80&&v<90,'#0284c7'],['جيد','٦٥–٧٩',v=>v>=65&&v<80,'#0d9488'],['مقبول','٥٠–٦٤',v=>v>=50&&v<65,'#ea580c'],['يحتاج دعمًا','أقل من ٥٠',v=>v<50,'#dc2626']].map(([l,r,f,col])=>({l,r,col,n:P.filter(f).length}));
  const low=got.filter(r=>r.v<EX.mast).sort((x,y)=>x.v-y.v),hi=got.filter(r=>r.v>=90).sort((x,y)=>y.v-x.v),miss=rows.filter(r=>r.v==null),mx=Math.max(1,...bands.map(x=>x.n));
  b.innerHTML=`<div class="exRow"><label class="lab inl grow">التقييم<select class="in" id="anSel">${c.as.map(x=>`<option value="${esc(x.id)}" ${x.id===a.id?'selected':''}>${esc(x.n)} · من ${ar(x.max)}</option>`).join('')}</select></label><label class="lab inl">حد الإتقان ٪<input class="in sm" type="number" id="anM" min="1" max="100" value="${EX.mast}"></label></div>
  ${got.length?`<div id="anRep"><h3>${esc(a.n)} · ${esc(c.name)}</h3><div class="mtop">${[['المختبرون',`${ar(got.length)} من ${ar(rows.length)}`],['المتوسط',`${nTxt(mean(R))} (${pTxt(mean(P))})`],['الوسيط',nTxt(median(R))],['أعلى درجة',nTxt(Math.max(...R))],['أدنى درجة',nTxt(Math.min(...R))],['الانحراف المعياري',nTxt(sdev(R))],['نسبة النجاح',pTxt(P.filter(v=>v>=50).length/P.length*100)],[`نسبة الإتقان (${ar(EX.mast)}٪)`,pTxt(P.filter(v=>v>=EX.mast).length/P.length*100)]].map(([l,v])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
