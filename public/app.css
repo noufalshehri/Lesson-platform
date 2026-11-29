@@ -986,3 +986,10 @@ img.pimg{width:1.15em;height:1.15em;max-width:100%;flex:none;place-self:center;o
 select.in{max-width:100%}
 select option{color:#111;background:#fff}
 .exRow select.in{width:auto;min-width:200px;max-width:min(460px,100%)}
+/* AI: content scope (one lesson / several lessons / whole unit) */
+.aiScope{flex-wrap:wrap}
+.aiScN,#aiForm .aiMany,#aiForm .aiU1{display:none}
+#aiForm[data-scope=lessons] .aiScN[data-for=lessons],#aiForm[data-scope=unit] .aiScN[data-for=unit]{display:block}
+#aiForm[data-scope=lessons] .aiMany,#aiForm[data-scope=unit] .aiMany{display:grid}
+#aiForm:not([data-scope=lesson]) .aiOne{display:none}
+#aiForm[data-scope=unit] .aiU0{display:none}#aiForm[data-scope=unit] .aiU1{display:inline}

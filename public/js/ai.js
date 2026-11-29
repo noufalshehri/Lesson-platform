@@ -54,20 +54,23 @@ const aiTitle=r=>r.module==='lesson'?r.data.content.title:r.data.title||'';
 
 /* ---------- form ---------- */
 function aiDefForm(m){const f=AI.form||{};const stage=f.stage||((ME.p&&ME.p.stage==='رياض الأطفال')?'رياض الأطفال':'المرحلة الابتدائية');
- return{stage,grade:f.grade||AI_STAGES[stage][0],subject:f.subject||'',semester:f.semester||'',unit:f.unit||'',lesson:f.lesson||'',objectives:f.objectives||'',difficulty:f.difficulty||'متوسط',style:f.style||'cartoon',lang:f.lang||'ar',source:f.source||'',notes:'',
+ return{stage,grade:f.grade||AI_STAGES[stage][0],subject:f.subject||'',semester:f.semester||'',unit:f.unit||'',lesson:f.lesson||'',objectives:f.objectives||'',scope:f.scope||'lesson',lessons:f.lessons||'',difficulty:f.difficulty||'متوسط',style:f.style||'cartoon',lang:f.lang||'ar',source:f.source||'',notes:'',
   count:(f.counts||{})[m]||{presentation:10,lesson:5,quiz:10,game:10,worksheet:5}[m],acts:f.acts||['mcq','tf','sort','flip','match'],types:f.types||['mcq','tf','fill'],kinds:f.kinds||['mcq','fill','match','short'],gameType:f.gameType||'star',duration:f.duration||45}}
 function aiChips(name,list,sel,lockOf){return `<div class="aiChips" role="group">${list.map(([k,l,g])=>{const lk=lockOf&&g&&gameLocked(g);return `<label class="aiChip ${lk?'lk':''}"><input type="checkbox" name="${name}" value="${k}" ${sel.includes(k)&&!lk?'checked':''} ${lk?'disabled':''}><span>${l}${lk?ic('lock'):''}</span></label>`}).join('')}</div>`}
 function aiFormView(){const m=AI.mod,M=AIM[m],f=aiDefForm(m),q=aiLeft(m),ok=AI.st&&AI.st.available&&q.left>0&&q.enabled!==false;
- const cnt={presentation:['عدد الشرائح',6,20],lesson:['عدد أسئلة الاختيار',3,12],quiz:['عدد الأسئلة',3,25],game:['عدد عناصر اللعبة',6,20],worksheet:['عدد العناصر في كل قسم',3,10]}[m];
+ const cnt={presentation:['عدد الشرائح',6,20],lesson:['عدد أسئلة الاختيار',3,12],quiz:['عدد الأسئلة',3,40],game:['عدد عناصر اللعبة',6,30],worksheet:['عدد العناصر في كل قسم',3,12]}[m];
+ const scoped=['quiz','worksheet','game'].includes(m),sc=scoped?f.scope:'lesson';
  const styled=['presentation','lesson','game'].includes(m);
  return `<div class="aiFormH"><button class="btn ter sm" data-aihome>${ic('arrow-right')}كل الأدوات</button><span class="aiModP sm">${aiPic(M.pic)}</span><div><h2>${M.n}</h2><p class="note">${M.d}</p></div></div>${aiBanner()}
- <form class="aiForm" id="aiForm" novalidate><div class="aiCols"><div class="aiCard"><h3>${ic('graduation-cap')}بيانات الدرس</h3>
+ <form class="aiForm" id="aiForm" data-scope="${sc}" novalidate><div class="aiCols"><div class="aiCard"><h3>${ic('graduation-cap')}بيانات المحتوى</h3>
+  ${scoped?`<div class="lab">نطاق المحتوى<div class="aiSeg aiScope" role="radiogroup">${[['lesson','درس واحد'],['lessons','عدة دروس'],['unit','وحدة كاملة']].map(([k,l])=>`<label><input type="radio" name="scope" value="${k}" ${k===sc?'checked':''}><span>${l}</span></label>`).join('')}</div><p class="note aiScN" data-for="lessons">يوزّع المساعد الأسئلة والعناصر بالتساوي على الدروس.</p><p class="note aiScN" data-for="unit">يغطي المساعد دروس الوحدة كلها. اكتبي دروسها لدقة أعلى، أو اتركيها ليحدد موضوعاتها الرئيسية.</p></div>`:''}
   <div class="aiG2"><label class="lab">المرحلة<select class="in" name="stage">${Object.keys(AI_STAGES).map(s=>`<option ${s===f.stage?'selected':''}>${s}</option>`).join('')}</select></label>
   <label class="lab">الصف<select class="in" name="grade" id="aiGrade">${AI_STAGES[f.stage].map(g=>`<option ${g===f.grade?'selected':''}>${g}</option>`).join('')}</select></label>
   <label class="lab">المادة<input class="in" name="subject" list="aiSubj" value="${esc(f.subject)}" maxlength="60" required placeholder="مثل: العلوم"><datalist id="aiSubj">${(AI_SUBJ[f.stage]||[]).map(s=>`<option value="${esc(s)}">`).join('')}</datalist></label>
   <label class="lab">الفصل الدراسي<select class="in" name="semester"><option value="">—</option>${['الفصل الدراسي الأول','الفصل الدراسي الثاني'].map(s=>`<option ${s===f.semester?'selected':''}>${s}</option>`).join('')}</select></label></div>
-  <label class="lab">الوحدة (اختياري)<input class="in" name="unit" value="${esc(f.unit)}" maxlength="100" placeholder="مثل: الماء من حولنا"></label>
-  <label class="lab">عنوان الدرس<input class="in" name="lesson" value="${esc(f.lesson)}" maxlength="120" required placeholder="مثل: حالات الماء"></label>
+  <label class="lab"><span class="aiU0">الوحدة (اختياري)</span><span class="aiU1">عنوان الوحدة</span><input class="in" name="unit" value="${esc(f.unit)}" maxlength="100" placeholder="مثل: الماء من حولنا"></label>
+  <label class="lab aiOne">عنوان الدرس<input class="in" name="lesson" value="${esc(f.lesson)}" maxlength="120" placeholder="مثل: حالات الماء"></label>
+  ${scoped?`<label class="lab aiMany"><span class="aiU0">عناوين الدروس (درس في كل سطر)</span><span class="aiU1">دروس الوحدة (اختياري، درس في كل سطر)</span><textarea class="in" name="lessons" rows="4" maxlength="1400" placeholder="حالات الماء\nدورة الماء في الطبيعة\nالمحافظة على الماء">${esc(f.lessons)}</textarea></label>`:''}
   <label class="lab">أهداف التعلم (اختياري)<textarea class="in" name="objectives" rows="3" maxlength="800" placeholder="اكتبي أهدافك أو اتركيها للمساعد">${esc(f.objectives)}</textarea></label>
   <details class="aiSrc" ${f.source?'open':''}><summary>${ic('book-open')}نص الدرس من الكتاب (اختياري، لدقة أعلى)</summary><p class="note">الصقي فقرة من كتاب الطالب ليعتمد عليها المساعد. بدون ذلك يكتب محتوى عامًا ولا يدّعي مطابقة المنهج.</p><textarea class="in" name="source" rows="5" maxlength="4000">${esc(f.source)}</textarea></details></div>
  <div class="aiCard"><h3>${ic('sliders-horizontal')}الإعدادات</h3>
@@ -84,10 +87,10 @@ function aiFormView(){const m=AI.mod,M=AIM[m],f=aiDefForm(m),q=aiLeft(m),ok=AI.s
   <p class="aiPriv">${ic('landmark')}الترويسة (شعار الوزارة واسمك) تُضاف تلقائيًا، ويمكنك إخفاؤها من <a href="#dashboard">ملفي</a>.</p><p class="aiPriv">${ic('lock')}لا تكتبي أسماء الطلاب أو أرقامًا أو بيانات شخصية؛ تُحذف الأرقام والروابط والبريد تلقائيًا قبل الإرسال.</p></div></div>
  <div class="aiGo"><button class="btn pri lg" ${ok?'':'disabled'}>${ic('sparkles')}${M.btn}</button><span class="aiQ ${q.left?'':'none'}">${AI.st&&AI.st.available?`متبقٍ اليوم ${ar(q.left)} من ${ar(q.limit)} · تتجدد منتصف الليل`:''}</span></div></form>`}
 function aiReadForm(){const fm=$('#aiForm'),fd=new FormData(fm),g=k=>String(fd.get(k)||'').trim(),m=AI.mod;
- const inp={stage:g('stage'),grade:g('grade'),subject:g('subject'),semester:g('semester'),unit:g('unit'),lesson:g('lesson'),objectives:g('objectives'),difficulty:g('difficulty')||'متوسط',style:g('style')||'cartoon',lang:g('lang')||'ar',source:g('source'),notes:g('notes')};
+ const inp={stage:g('stage'),grade:g('grade'),subject:g('subject'),semester:g('semester'),unit:g('unit'),lesson:g('lesson'),scope:['quiz','worksheet','game'].includes(m)?(g('scope')||'lesson'):'lesson',lessons:g('lessons').split('\n').map(x=>x.trim()).filter(x=>x.length>1).slice(0,12),objectives:g('objectives'),difficulty:g('difficulty')||'متوسط',style:g('style')||'cartoon',lang:g('lang')||'ar',source:g('source'),notes:g('notes')};
  if(fd.get('count')!=null)inp.count=+en(g('count'))||undefined;if(fd.get('duration')!=null)inp.duration=+g('duration');
  if(m==='presentation')inp.acts=fd.getAll('acts');if(m==='quiz')inp.types=fd.getAll('types');if(m==='worksheet')inp.kinds=fd.getAll('kinds');if(m==='game')inp.gameType=g('gameType')||'star';
- const F=AI.form||{};Object.assign(F,{stage:inp.stage,grade:inp.grade,subject:inp.subject,semester:inp.semester,unit:inp.unit,lesson:inp.lesson,objectives:inp.objectives,difficulty:inp.difficulty,style:inp.style,lang:inp.lang,source:inp.source});
+ const F=AI.form||{};Object.assign(F,{stage:inp.stage,grade:inp.grade,subject:inp.subject,semester:inp.semester,unit:inp.unit,lesson:inp.lesson,scope:inp.scope,lessons:g('lessons'),objectives:inp.objectives,difficulty:inp.difficulty,style:inp.style,lang:inp.lang,source:inp.source});
  F.counts={...(F.counts||{}),[m]:inp.count};if(inp.acts)F.acts=inp.acts;if(inp.types)F.types=inp.types;if(inp.kinds)F.kinds=inp.kinds;if(inp.gameType)F.gameType=inp.gameType;if(inp.duration)F.duration=inp.duration;AI.form=F;aiStore('form',F);return inp}
 
 /* ---------- generation ---------- */
@@ -96,7 +99,9 @@ function aiLoadingView(){return `<div class="aiLoad" role="status"><div class="a
 let _aiTick=0;
 function aiTicker(){clearInterval(_aiTick);let i=0;const paint=()=>$$('.aiSteps li').forEach((li,k)=>{li.classList.toggle('done',k<i);li.classList.toggle('on',k===i)});paint();_aiTick=setInterval(()=>{if(!$('.aiSteps')){clearInterval(_aiTick);return}i=Math.min(i+1,AI_STEPS.length-1);paint()},5000)}
 async function aiGenerate(inp){if(AI.busy)return toast('يوجد طلب قيد التنفيذ، انتظري لحظات ثم أعيدي المحاولة');const m=AI.mod;
- if(!inp.lesson||inp.lesson.length<2){toast('اكتبي عنوان الدرس');$('#aiForm [name=lesson]')?.focus();return}if(!inp.subject){toast('اكتبي المادة');$('#aiForm [name=subject]')?.focus();return}
+ if(inp.scope==='unit'&&(!inp.unit||inp.unit.length<2)){toast('اكتبي عنوان الوحدة');$('#aiForm [name=unit]')?.focus();return}
+ if(inp.scope==='lessons'&&inp.lessons.length<2){toast('اكتبي درسين على الأقل، كل درس في سطر');$('#aiForm [name=lessons]')?.focus();return}
+ if(inp.scope==='lesson'&&(!inp.lesson||inp.lesson.length<2)){toast('اكتبي عنوان الدرس');$('#aiForm [name=lesson]')?.focus();return}if(!inp.subject){toast('اكتبي المادة');$('#aiForm [name=subject]')?.focus();return}
  if(m==='quiz'&&!inp.types.length)return toast('اختاري نوعًا واحدًا من الأسئلة على الأقل');if(m==='worksheet'&&!inp.kinds.length)return toast('اختاري قسمًا واحدًا على الأقل');
  if(AI.res&&!AI.res.saved&&!await confirmBox('لديك مسودة غير محفوظة. ستُستبدل بالنتيجة الجديدة. هل تتابعين؟','نعم، ولّدي'))return;
  AI.busy=true;AI.view='loading';aiRender();aiTicker();
@@ -322,6 +327,7 @@ async function aiClick(e){const b=e.target.closest('button,[data-aimod]');if(!b)
 function aiEditVal(t){let v=t.value;if(t.dataset.t==='lines')v=v.split('\n').map(x=>x.trim()).filter(Boolean);else if(t.dataset.t==='num')v=num(v);else if(t.dataset.t==='bool')v=v==='1';return v}
 function aiInput(e){const t=e.target;if(t.dataset.aie&&AI.res){if(t.dataset.t==='lines')return;aiSet(AI.res.data,t.dataset.aie,aiEditVal(t));aiDirty();return}return pageInput(e)}
 function aiChange(e){const t=e.target;
+ if(t.name==='scope'&&t.form&&t.form.id==='aiForm'){t.form.dataset.scope=t.value;AI.form=AI.form||{};AI.form.scope=t.value;return}
  if(t.name==='stage'&&t.form&&t.form.id==='aiForm'){const g=$('#aiGrade');g.innerHTML=AI_STAGES[t.value].map(x=>`<option>${x}</option>`).join('');$('#aiSubj').innerHTML=(AI_SUBJ[t.value]||[]).map(s=>`<option value="${esc(s)}">`).join('');return}
  if(t.dataset.aie&&AI.res){aiSet(AI.res.data,t.dataset.aie,aiEditVal(t));aiDirty();const p=t.dataset.aie;
   // options changed or quiz answer picked: refresh dependent selects/previews
