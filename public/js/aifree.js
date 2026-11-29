@@ -25,21 +25,21 @@ function autoPic(text){const t=String(text||'');if(typeof PIC_AR==='undefined'||
  for(const [f,ar] of Object.entries(PIC_AR)){const a=ar.replace(/^ال/,'');if(a.length>2&&t.includes(a)&&PIC_KEY[f])return PIC_KEY[f]}return ''}
 
 /* big-picture slide (any design) */
-function visualSlide(d,s){const p=s.pic||'🔍';return SL(d,[CARD(),T(s.title||'تأمّلوا الصورة',{s:'title',x:22,y:15,w:71,fs:6.2,al:'center'}),EL('pic',{src:isSrc(p)?p:undefined,emo:isSrc(p)?undefined:p,fr:isSrc(p)?'frame':'spot',x:39,y:28,w:37,anim:'pop'}),s.caption?T(s.caption,{s:'body',x:24,y:76,w:67,fs:4.2,al:'center'}):null].filter(Boolean),'zoom')}
+function visualSlide(d,s){const p=s.pic||'🔍',ph=isSrc(p);return SL(d,[CARD(),T(s.title||'تأمّلوا الصورة',{s:'title',x:22,y:15,w:71,fs:6.2,al:'center'}),EL('pic',{src:ph?p:undefined,emo:ph?undefined:p,fr:ph?'wide':'spot',x:ph?34:39,y:27,w:ph?47:37,anim:'pop'}),s.caption?T(s.caption,{s:'body',x:24,y:ph?81:76,w:67,fs:4.2,al:'center'}):null].filter(Boolean),'zoom')}
 
 /* ---------- creative layouts ---------- */
 const FL_ORDER=['split-right','hero','split-left','band','focus'];
 const PICEL=(p,o)=>{p=p||'💡';return EL('pic',{...(isSrc(p)?{src:p}:{emo:p}),...o})};
 const lines=a=>(a||[]).map((x,i)=>`${i+1}. ${x}`).join('\n');
-function flSlide(d,th,lay,c){const els=[];const A=th.accent,K=th.card;
+function flSlide(d,th,lay,c){const els=[];const A=th.accent,K=th.card,ph=isSrc(c.pic);if(ph&&lay==='focus')lay='hero';
  const tag=c.tag?T(c.tag,{s:'tag',x:4,y:12,w:20,fs:3.2,al:'center',z:3}):null;
  if(lay==='split-right'||lay==='split-left'){const R=lay==='split-right';const tx=R?50:5,px=R?6:57;
-  els.push(EL('box',{x:px-2,y:16,w:41,h:70,s:'blob',c:th.accent2}),PICEL(c.pic,{fr:isSrc(c.pic)?'frame':'none',x:px+2,y:22,w:33,anim:'pop'}),
+  els.push(EL('box',{x:px-2,y:16,w:41,h:70,s:'blob',c:th.accent2}),PICEL(c.pic,ph?{fr:'wide',x:px-1,y:30,w:39,anim:'pop'}:{fr:'none',x:px+2,y:22,w:33,anim:'pop'}),
    EL('box',{x:tx,y:16,w:45,h:70,s:'soft',c:K}),T(c.title,{s:'title',x:tx+3,y:21,w:39,fs:6.4,c:A}),T(c.text,{s:'body',x:tx+3,y:38,w:39,fs:c.text.length>140?3.6:4.2}))}
- else if(lay==='hero'){els.push(EL('box',{x:36,y:10,w:28,h:44,s:'blob',c:th.accent2}),PICEL(c.pic,{fr:isSrc(c.pic)?'circle':'none',x:39.5,y:12,w:21,anim:'pop'}),
-   EL('box',{x:9,y:56,w:82,h:34,s:'soft',c:K}),T(c.title,{s:'title',x:12,y:58,w:76,fs:6,al:'center',c:A}),T(c.text,{s:'body',x:14,y:70,w:72,fs:c.text.length>140?3.4:3.9,al:'center'}))}
+ else if(lay==='hero'){els.push(...(ph?[EL('box',{x:24,y:4,w:52,h:58,s:'blob',c:th.accent2}),PICEL(c.pic,{fr:'wide',x:28,y:7,w:44,anim:'pop'})]:[EL('box',{x:36,y:10,w:28,h:44,s:'blob',c:th.accent2}),PICEL(c.pic,{fr:'none',x:39.5,y:12,w:21,anim:'pop'})]),
+   EL('box',{x:9,y:ph?62:56,w:82,h:ph?30:34,s:'soft',c:K}),T(c.title,{s:'title',x:12,y:ph?64:58,w:76,fs:6,al:'center',c:A}),T(c.text,{s:'body',x:14,y:ph?75:70,w:72,fs:c.text.length>140?3.4:3.9,al:'center'}))}
  else if(lay==='band'){els.push(EL('box',{x:0,y:17,w:100,h:19,s:'band',c:A}),T(c.title,{s:'title',x:8,y:20.5,w:84,fs:6.6,al:'center',c:'#ffffff'}),
-   EL('box',{x:8,y:38,w:84,h:50,s:'soft',c:K}),T(c.text,{s:'body',x:34,y:44,w:54,fs:c.text.length>160?3.5:4.1}),PICEL(c.pic,{fr:isSrc(c.pic)?'frame':'spot',x:11,y:42,w:20,anim:'pop'}))}
+   EL('box',{x:8,y:38,w:84,h:50,s:'soft',c:K}),T(c.text,{s:'body',x:34,y:44,w:54,fs:c.text.length>160?3.5:4.1}),PICEL(c.pic,ph?{fr:'wide',x:10,y:48,w:24,anim:'pop'}:{fr:'spot',x:11,y:42,w:20,anim:'pop'}))}
  else{els.push(EL('box',{x:12,y:20,w:76,h:56,s:'soft',c:K}),T(c.title,{s:'title',x:16,y:28,w:68,fs:8.4,al:'center',c:A,anim:'pop'}),T(c.text,{s:'body',x:18,y:50,w:64,fs:c.text.length>140?3.6:4.4,al:'center'}),PICEL(c.pic,{fr:'none',x:79,y:64,w:15,anim:'bounce'}))}
  if(tag)els.push(tag);return SL(d,els,lay==='focus'?'zoom':'fade')}
 function flCover(d,th,D){return SL(d,[EL('box',{x:10,y:22,w:80,h:50,s:'blob',c:th.accent2}),EL('box',{x:14,y:26,w:72,h:42,s:'soft',c:th.card}),
