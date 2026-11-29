@@ -204,3 +204,18 @@ test('AI scope: several lessons and a whole unit for quizzes, worksheets and gam
   assert.equal(validateInput('presentation', { ...base, scope: 'unit', unit: 'x y', lesson: 'حالات الماء' }).scope, 'lesson');
   assert.equal(validateInput('quiz', { ...base, lesson: 'حالات الماء', count: 40 }).count, 25);
 });
+
+test('AI media libraries: library requests survive normalisation only in the allowed shape', async () => {
+  const { validateInput, buildPrompt, normalize } = await import('../lib/ai/modules.js');
+  const base = { stage: 'المرحلة الابتدائية', grade: 'الثاني الابتدائي', subject: 'العلوم', lesson: 'الصحراء' };
+  const on = validateInput('game', { ...base, media: true, gameType: 'star' });
+  assert.equal(on.media, true); assert.match(buildPrompt('game', on).user, /photo:palm tree/);
+  assert.equal(validateInput('game', { ...base, gameType: 'star' }).media, false);
+  assert.equal(validateInput('prep', { ...base, media: true }).media, false);
+  assert.doesNotMatch(buildPrompt('game', validateInput('game', { ...base, gameType: 'star' })).user, /photo:palm tree/);
+  const items = ['كثبان', 'نخلة', 'واحة', 'خيمة', 'شمس', 'رمل'].map((a, i) => ({ q: 'سؤال ' + i, pic: ['photo:Sand Dunes', 'icon:palm tree', 'photo:<b>x</b>', '🌴', 'photo:a', 'icon:sun'][i], answer: a, distractors: ['أ', 'ب', 'ج'] }));
+  const g = normalize('game', { type: 'star', title: 't', items }, on);
+  const pics = g.data.rows.map(r => r[1]);
+  assert.ok(pics.includes('photo:sand dunes')); assert.ok(pics.includes('icon:palm tree')); assert.ok(pics.includes('icon:sun'));
+  assert.ok(!pics.some(p => /<|photo:a$/.test(p)));
+});

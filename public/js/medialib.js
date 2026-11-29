@@ -40,11 +40,11 @@ function mlBody(){const T=ML.tab==='photo';
  <div class="mlGrid" id="mlGrid"></div>
  <p class="mlNote">${ic('shield-check')}${T?'صور من <b>Openverse</b> في الملكية العامة فقط، فلا تحتاج ذكر المصدر.':'أيقونات ورسومات من <b>Iconify</b> بتراخيص مفتوحة.'} تُخفى النتائج التي فيها أشخاص أو حيوانات؛ راجعي الصورة قبل استخدامها.</p>`}
 /* turns the chosen item into an image stored with the lesson */
-function mlToData(x){return new Promise(async res=>{const max=ML.tab==='photo'?800:512;
- try{let src=x.thumb,blobUrl=null;if(ML.tab==='icon'){const r=await fetch(x.thumb);const t=await r.text();blobUrl=URL.createObjectURL(new Blob([t],{type:'image/svg+xml'}));src=blobUrl}
+function mlToData(x,kind,size){kind=kind||(ML.tab==='photo'?'photo':'icon');return new Promise(async res=>{const max=size||(kind==='photo'?800:512);
+ try{let src=x.thumb,blobUrl=null;if(kind==='icon'){const r=await fetch(x.thumb);const t=await r.text();blobUrl=URL.createObjectURL(new Blob([t],{type:'image/svg+xml'}));src=blobUrl}
   const im=new Image();im.crossOrigin='anonymous';im.referrerPolicy='no-referrer';
-  im.onload=()=>{try{const w0=im.naturalWidth||max,h0=im.naturalHeight||max,s=ML.tab==='icon'?max/Math.max(w0,h0):Math.min(1,max/Math.max(w0,h0)),c=document.createElement('canvas');c.width=Math.round(w0*s);c.height=Math.round(h0*s);const g=c.getContext('2d');
-    if(ML.tab==='photo'){g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height)}g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL(ML.tab==='photo'?'image/jpeg':'image/png',.85))}catch(e){res(ML.tab==='photo'?x.thumb:null)}finally{if(blobUrl)URL.revokeObjectURL(blobUrl)}};
+  im.onload=()=>{try{const w0=im.naturalWidth||max,h0=im.naturalHeight||max,s=kind==='icon'?max/Math.max(w0,h0):Math.min(1,max/Math.max(w0,h0)),c=document.createElement('canvas');c.width=Math.round(w0*s);c.height=Math.round(h0*s);const g=c.getContext('2d');
+    if(kind==='photo'){g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height)}g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL(kind==='photo'?'image/jpeg':'image/png',.85))}catch(e){res(kind==='photo'?x.thumb:null)}finally{if(blobUrl)URL.revokeObjectURL(blobUrl)}};
   im.onerror=()=>{if(blobUrl)URL.revokeObjectURL(blobUrl);res(null)};im.src=src}catch(e){res(null)}})}
 /* dialog: resolves to an image (data URL) or null */
 function openMediaLib(tab){if(tab)ML.tab=tab;if(ML.tab!==ML._last){ML.items=[];ML._last=ML.tab}
@@ -60,3 +60,19 @@ function openMediaLib(tab){if(tab)ML.tab=tab;if(ML.tab!==ML._last){ML.items=[];M
    if(k.mlq){ML.q=k.mlq;$('#mlQ',d).value=k.mlq;return mlSearch(true)}
    if(b.hasAttribute('data-mlmore')){ML.page++;return mlSearch(false)}
    if(k.mli!=null){const x=ML.items[+k.mli];if(!x)return;b.classList.add('busy');const v=await mlToData(x);b.classList.remove('busy');if(!v)return toast('تعذّر تحميل هذه الصورة، اختاري غيرها');done=true;res(v);closeDialog(d)}})})}
+
+/* ---------- used by the AI assistant: turn "photo:palm tree" / "icon:book" into stored images ---------- */
+const ML_REQ=/^(photo|icon):([a-z][a-z -]{1,38})$/;
+async function mlFirst(kind,q){
+ try{if(kind==='photo'){const r=await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license=cc0,pdm&page_size=20&mature=false`);if(!r.ok)return null;const j=await r.json();
+   for(const x of (j.results||[]).filter(x=>x.thumbnail&&!mlBlocked([x.title,...(x.tags||[]).map(t=>t&&t.name)].join(' '))).slice(0,4)){const v=await mlToData({thumb:x.thumbnail},'photo',520);if(v&&v.startsWith('data:'))return v}return null}
+  for(const set of [ML_SETS.color[1],ML_SETS.flat[1]]){const r=await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(q)}&limit=24&prefixes=${set}`);if(!r.ok)continue;const j=await r.json();
+   for(const n of (j.icons||[]).filter(n=>!mlBlocked(n.split(':')[1])).slice(0,3)){const[p,i]=n.split(':');const v=await mlToData({thumb:`https://api.iconify.design/${p}/${i}.svg`},'icon',320);if(v)return v}}
+  return null}catch(e){return null}}
+/* walks any AI result and replaces library requests in place; returns how many were found and filled */
+async function mlResolve(obj,onStep){const reqs=new Map();
+ const walk=(o,fn)=>{if(Array.isArray(o))o.forEach((v,i)=>typeof v==='string'?fn(o,i,v):walk(v,fn));else if(o&&typeof o==='object')Object.keys(o).forEach(k=>typeof o[k]==='string'?fn(o,k,o[k]):walk(o[k],fn))};
+ walk(obj,(o,k,v)=>{const m=v.match(ML_REQ);if(m)reqs.set(v,null)});
+ if(!reqs.size)return{found:0,filled:0};let i=0,filled=0;
+ for(const key of reqs.keys()){const[,kind,q]=key.match(ML_REQ);if(onStep)onStep(++i,reqs.size,q);const v=await mlFirst(kind,q.trim());if(v){reqs.set(key,v);filled++}}
+ walk(obj,(o,k,v)=>{if(reqs.has(v))o[k]=reqs.get(v)||''});return{found:reqs.size,filled}}
