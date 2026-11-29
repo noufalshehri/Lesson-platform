@@ -18,7 +18,7 @@ document.addEventListener('click',e=>{$$('.nmore[open]').forEach(d=>{if(!d.conta
 const SKEL=`<div class="skel" aria-busy="true" aria-label="جارٍ التحميل"><div class="sk t"></div><div class="sk l"></div><div class="sk b"></div><div class="skg"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></div>`;
 let routing=0;
 async function route(){const my=++routing;let v=(location.hash||'#home').slice(1);if(v.startsWith('journey-')){JR.pending=v.slice(8);v='journey'}if(v.startsWith('ai-')&&typeof AIM!=='undefined'&&AIM[v.slice(3)]){AI.pendingMod=v.slice(3);v='ai'}if(!ROUTES[v])v='home';const R=ROUTES[v];
- if(!ME.ready){$('#app').innerHTML=SKEL;await loadMe();if(my!==routing)return}
+ if(!ME.ready){$('#app').innerHTML=SKEL;await loadMe();tgStart();if(my!==routing)return}
  if(R[2]&&!ME.p){const ok=await ensureMe();if(my!==routing)return;if(!ok){location.hash='home';return}}
  if(v!=='studio')MOT.flush();
  const app=$('#app');app.onclick=pageClick;app.onchange=pageChange;app.oninput=pageInput;app.onsubmit=pageSubmit;

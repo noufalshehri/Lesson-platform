@@ -20,12 +20,13 @@ function elInner(e,d,ctx){const D=DESIGNS[d]||DESIGNS.adv;
   case 'w':return widget(e,d,ctx);
  }return ''}
 function elHTML(e,d,ctx,i){const play=ctx.mode==='play';
- const st=`left:${num(e.x)}%;top:${num(e.y)}%;width:${num(e.w)||20}%;${e.h?`height:${num(e.h)}%;`:''}${e.r?`rotate:${num(e.r)}deg;`:''}z-index:${(e.z|0)+2};${play&&e.anim&&e.anim!=='none'?`animation-delay:${(i*.1).toFixed(2)}s;`:''}`;
- return `<div class="el el-${e.t} ${e.t==='box'?'bx-'+esc(e.s||'card'):''} ${play&&e.anim&&e.anim!=='none'?'an-'+esc(e.anim):''} ${ctx.sel===e.id?'sel':''}" data-id="${esc(e.id)}" style="${st}">${elInner(e,d,ctx)}${ctx.mode==='edit'&&ctx.sel===e.id?'<span class="rh" data-rh aria-hidden="true"></span>':''}</div>`}
+ const st=`${e.t==='box'&&hex(e.c)?`--bxc:${e.c};`:''}left:${num(e.x)}%;top:${num(e.y)}%;width:${num(e.w)||20}%;${e.h?`height:${num(e.h)}%;`:''}${e.r?`rotate:${num(e.r)}deg;`:''}z-index:${(e.z|0)+2};${play&&e.anim&&e.anim!=='none'?`animation-delay:${(i*.1).toFixed(2)}s;`:''}`;
+ return `<div class="el el-${e.t} ${e.t==='box'?'bx-'+esc(e.s||'card')+(hex(e.c)?' bxk':''):''} ${play&&e.anim&&e.anim!=='none'?'an-'+esc(e.anim):''} ${ctx.sel===e.id?'sel':''}" data-id="${esc(e.id)}" style="${st}">${elInner(e,d,ctx)}${ctx.mode==='edit'&&ctx.sel===e.id?'<span class="rh" data-rh aria-hidden="true"></span>':''}</div>`}
 function slideHTML(s,ctx={}){ctx={mode:'view',...ctx};s=s||{els:[]};const d=DESIGNS[s.d]?s.d:'adv',D=DESIGNS[d];
- const g=s.bg!=null&&GRADS[s.bg]!=null?`<div class="bgc" style="background:${GRADS[s.bg]}"></div>`:scene(d);
+ const th=s.th&&typeof themeSVG==='function'?thSafe(s.th):null;
+ const g=th?themeSVG(th):s.bg!=null&&GRADS[s.bg]!=null?`<div class="bgc" style="background:${GRADS[s.bg]}"></div>`:scene(d);
  const dust=ctx.d3?`<div class="dust" aria-hidden="true">${Array.from({length:9},(_,k)=>`<i style="left:${(k*37+11)%92+4}%;top:${(k*53+7)%80+6}%;--z:${4+(k*7)%22}cqmin;animation-delay:-${k*.7}s"></i>`).join('')}</div>`:'';
- return `<div class="sl d-${d} ${ctx.mode==='play'&&s.tr&&!ctx.d3?'tr-'+esc(s.tr):''} ${ctx.cls||''}" style="--wc:${D.c};--wc2:${D.c2};--wc3:${D.c3}">${g}${dust}${(s.els||[]).map((e,i)=>elHTML(e,d,ctx,i)).join('')}${slideBrand()}</div>`}
+ return `<div class="sl d-${d} ${th?'thm':''} ${ctx.mode==='play'&&s.tr&&!ctx.d3?'tr-'+esc(s.tr):''} ${ctx.cls||''}" style="${th?`--wc:${th.accent};--wc2:${th.card};--wc3:${th.accent2};--ink:${th.ink}`:`--wc:${D.c};--wc2:${D.c2};--wc3:${D.c3}`}">${g}${dust}${(s.els||[]).map((e,i)=>elHTML(e,d,ctx,i)).join('')}${slideBrand()}</div>`}
 const noBtn=h=>h.replace(/<button\b/g,'<span').replace(/<\/button>/g,'</span>');
 const thumb=s=>`<div class="stage pv">${noBtn(slideHTML(s))}</div>`;
 
