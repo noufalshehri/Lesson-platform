@@ -15,14 +15,14 @@ const AI_SUBJ={'رياض الأطفال':['وحدة تعلّم','لغتي (مه�
  'المرحلة الابتدائية':['لغتي','الرياضيات','العلوم','الدراسات الإسلامية','القرآن الكريم','الدراسات الاجتماعية','اللغة الإنجليزية','المهارات الرقمية','التربية الفنية','التربية البدنية والدفاع عن النفس','المهارات الحياتية والأسرية'],
  'المرحلة المتوسطة':['لغتي الخالدة','الرياضيات','العلوم','الدراسات الإسلامية','الدراسات الاجتماعية','اللغة الإنجليزية','المهارات الرقمية','التفكير الناقد','التربية الفنية'],
  'المرحلة الثانوية':['اللغة العربية','الرياضيات','الفيزياء','الكيمياء','الأحياء','الدراسات الإسلامية','اللغة الإنجليزية','التقنية الرقمية','التفكير الناقد']};
-const AI_STYLES=[['cartoon','كرتوني','gdn'],['adventure','مغامرة','adv'],['science','علمي','jgl'],['space','فضاء','space'],['storybook','قصصي','wcs'],['minimal','بسيط','calm']];
+const AI_STYLES=[['cartoon','كرتوني','gdn'],['adventure','مغامرة','adv'],['science','علمي','jgl'],['space','فضاء','space'],['storybook','قصصي','wcs'],['minimal','بسيط','calm'],['free','إبداعي حر','calm']];
 const AI_DIFF=['سهل','متوسط','متقدم','متدرج'];
 const AI_ACTS=[['mcq','اختيار من متعدد'],['tf','صح أم خطأ'],['sort','اسحب وأفلت (تصنيف)'],['match','مطابقة','match'],['flip','بطاقات تنقلب'],['mystery','صناديق المفاجآت','boxes'],['wheel','عجلة الأسئلة','wheel'],['timed','تحدٍّ بالوقت','speed'],['story','قصة تفاعلية'],['puzzle','ألغاز وترتيب حروف','whoami']];
 const AI_QT=[['mcq','اختيار من متعدد'],['tf','صح أو خطأ'],['fill','أكمل الفراغ'],['open','مقالي قصير']];
 const AI_WK=[['mcq','اختيار من متعدد'],['tf','صح أو خطأ'],['fill','أكمل الفراغ'],['match','صِل'],['order','رتّب'],['short','أجب باختصار'],['circle','ضع دائرة'],['classify','صنّف'],['draw','ارسم']];
 const AI_PART_N={hook:'سؤال التهيئة',pre:'التقويم القبلي',goals:'الأهداف',points:'نقاط الشرح',examples:'الأمثلة',model:'النمذجة',mistakes:'الأخطاء الشائعة',act:'النشاط التعاوني',cards:'البطاقات',order:'ترتيب الحروف',sort:'التصنيف',questions:'الأسئلة',tf:'صح أم خطأ',summary:'الملخص',diff:'الأنشطة المتمايزة',exit:'بطاقة الخروج',hw:'الواجب',
  objectives:'الأهداف',vocabulary:'المفردات',materials:'الوسائل',strategies:'الاستراتيجيات',values:'القيم',stages:'مراحل الدرس',assessment:'التقويم',differentiation:'التمايز',homework:'الواجب'};
-const AI_SLIDE_N={hook:'تهيئة',objectives:'الأهداف',concept:'مفهوم',examples:'أمثلة',flip:'بطاقة',mcq:'سؤال',tf:'صح أم خطأ',sort:'تصنيف',order:'رتّب الحروف',count:'عُدّ معي',steps:'خطوات',mistakes:'أخطاء شائعة',activity:'نشاط تعاوني',story:'قصة',review:'مراجعة',exit:'بطاقة خروج',match:'مطابقة',mystery:'صناديق',wheel:'عجلة',timed:'تحدٍّ بالوقت',puzzle:'ألغاز'};
+const AI_SLIDE_N={hook:'تهيئة',objectives:'الأهداف',concept:'مفهوم',examples:'أمثلة',flip:'بطاقة',mcq:'سؤال',tf:'صح أم خطأ',sort:'تصنيف',order:'رتّب الحروف',count:'عُدّ معي',steps:'خطوات',mistakes:'أخطاء شائعة',activity:'نشاط تعاوني',story:'قصة',review:'مراجعة',exit:'بطاقة خروج',match:'مطابقة',mystery:'صناديق',wheel:'عجلة',timed:'تحدٍّ بالوقت',puzzle:'ألغاز',visual:'شريحة بصرية'};
 const AI_REASON={not_configured:'المساعد غير مفعّل بعد على المنصة.',disabled:'المساعد متوقف مؤقتًا من الإدارة.',blocked:'المساعد موقوف لهذا الحساب. تواصلي مع الإدارة.',cooldown:'المساعد مشغول الآن، جرّبي بعد دقيقة.',global_cap:'وصلت المنصة للحد اليومي للمساعد. يتجدد منتصف الليل.'};
 const aiKey=k=>`mb_ai_${k}:${S.uid}`;
 const aiLoad=k=>{try{return JSON.parse(localStorage.getItem(aiKey(k))||'null')}catch(e){return null}};
@@ -78,7 +78,7 @@ function aiFormView(){const m=AI.mod,M=AIM[m],f=aiDefForm(m),q=aiLeft(m),ok=AI.s
   <div class="aiG2">${cnt?`<label class="lab">${cnt[0]}<input class="in" type="number" name="count" min="${cnt[1]}" max="${cnt[2]}" value="${f.count}"></label>`:''}
   ${m==='prep'||m==='lesson'?`<label class="lab">زمن الحصة<select class="in" name="duration">${[35,40,45,90].map(x=>`<option value="${x}" ${+f.duration===x?'selected':''}>${ar(x)} دقيقة</option>`).join('')}</select></label>`:''}
   <label class="lab">لغة المحتوى<select class="in" name="lang"><option value="ar" ${f.lang==='ar'?'selected':''}>العربية</option><option value="en" ${f.lang==='en'?'selected':''}>الإنجليزية (لمادة اللغة الإنجليزية)</option></select></label></div>
-  ${styled?`<div class="lab">الطابع البصري<div class="aiStyles">${AI_STYLES.map(([k,l,d])=>`<label class="aiSty"><input type="radio" name="style" value="${k}" ${k===f.style?'checked':''}><span class="stage pv">${noBtn(slideHTML({d,els:[]}))}</span><b>${l}</b></label>`).join('')}</div></div>`:''}
+  ${styled?`<div class="lab">الطابع البصري<div class="aiStyles">${AI_STYLES.map(([k,l,d])=>`<label class="aiSty"><input type="radio" name="style" value="${k}" ${k===f.style?'checked':''}><span class="stage pv">${noBtn(slideHTML(k==='free'?{d,th:FT_SAMPLE,els:[EL('box',{x:22,y:24,w:56,h:52,s:'soft',c:'#ffffff'}),T('تصميم يبتكره المساعد',{s:'title',x:24,y:40,w:52,fs:7,al:'center',c:FT_SAMPLE.accent})]}:{d,els:[]}))}</span><b>${l}</b></label>`).join('')}</div></div>`:''}
   ${m==='presentation'?`<div class="lab">الأنشطة التفاعلية${aiChips('acts',AI_ACTS,f.acts,1)}</div>`:''}
   ${m==='quiz'?`<div class="lab">أنواع الأسئلة${aiChips('types',AI_QT,f.types)}</div>`:''}
   ${m==='worksheet'?`<div class="lab">أقسام الورقة${aiChips('kinds',AI_WK,f.kinds)}</div>`:''}
@@ -128,9 +128,10 @@ function aiTmpGame(type,title,rows,o={}){const T=GTYPES[type];const g={id:'aitmp
 function aiDeckSlides(D,d){AI.tmp=AI.tmp.filter(g=>g.keep);const out=[L.cover(d,{title:D.title,sub:D.subtitle},1)],map=[-1];let k=0;
  const push=(s,i)=>{out.push(s);map.push(i)};
  D.slides.forEach((s,i)=>{const v=((k++)%3)+1;switch(s.type){
-  case 'hook':push(L.hook(d,{hook:s.question,hookPic:s.pic||'💡',reveal:s.reveal},1),i);break;
+  case 'hook':push(L.hook(d,{hook:s.question,hookPic:s.pic||autoPic(s.question)||'💡',reveal:s.reveal},1),i);break;
   case 'objectives':if(D.objectives.length)push(L.goals(d,D.objectives,v),i);break;
-  case 'concept':push(L.concept(d,[s.title,s.text,s.pic||'💡'],v),i);break;
+  case 'concept':push(L.concept(d,[s.title,s.text,s.pic||autoPic(s.title+' '+s.text)||'💡'],v),i);break;
+  case 'visual':push(visualSlide(d,s),i);break;
   case 'examples':push(L.cards(d,s.items.map(x=>({pic:x.pic,txt:x.text})),s.title),i);break;
   case 'flip':push(L.flip(d,[s.word,s.pic,s.info]),i);break;
   case 'mcq':push(L.mcq(d,[s.question,s.pic,s.answer,s.distractors[0],s.distractors[1]||''],s.section==='assessment'?'التقويم الختامي':'تحقّق من فهمك'),i);break;
@@ -151,7 +152,7 @@ function aiDeckSlides(D,d){AI.tmp=AI.tmp.filter(g=>g.keep);const out=[L.cover(d,
   case 'timed':if(gameLocked('speed')){s.questions.slice(0,4).forEach(x=>push(L.mcq(d,[x.q,x.pic,x.answer,x.distractors[0],x.distractors[1]||''],'تحدٍّ سريع'),i));break}push(L.game(d,aiTmpGame('speed',s.title,s.questions.map(x=>[x.q,x.pic,x.answer,x.distractors[0],x.distractors[1]||'']),{time:15})),i);break;
   case 'puzzle':if(gameLocked('whoami')){s.riddles.forEach(x=>push(L.mcq(d,[x.hints.join('، ')+'. من أنا؟',x.pic,x.answer,x.distractors[0],x.distractors[1]||''],'لغز'),i));break}push(L.game(d,aiTmpGame('whoami',s.title,s.riddles.map(x=>[...x.hints,x.answer,x.pic,x.distractors[0],x.distractors[1]||'']))),i);break}});
  push(L.reward(d),-1);return{slides:out,map}}
-function aiSlides(r){if(r.module==='presentation')return aiDeckSlides(r.data,r.d);AI.tmp=AI.tmp.filter(g=>g.keep);if(r.module==='lesson'){const s=compose('lesson',r.data.content,r.d,1);return{slides:s,map:s.map(()=>-1)}}
+function aiSlides(r){if(r.module==='presentation'){const x=aiDeckSlides(r.data,r.d);if(r.data.theme&&!r.noTheme&&typeof freeDeck==='function')x.slides=freeDeck(x.slides,x.map,r.data,r.data.theme);return x}AI.tmp=AI.tmp.filter(g=>g.keep);if(r.module==='lesson'){const s=compose('lesson',r.data.content,r.d,1);return{slides:s,map:s.map(()=>-1)}}
  if(r.module==='quiz'){const d=r.d,out=[L.cover(d,{title:r.data.title,sub:r.input.subject},1)];r.data.questions.forEach(q=>{if(q.t==='mcq'){const o=q.o.filter(x=>String(x).trim()),ok=q.o[q.a];out.push(L.mcq(d,['' + q.q,'',ok,...o.filter(x=>x!==ok).slice(0,2)],'سؤال'))}else if(q.t==='tf')out.push(L.tf(d,[q.q,'',q.a==='1'?'صح':'خطأ']))});out.push(L.reward(d));return{slides:out,map:out.map(()=>-1)}}
  return{slides:[],map:[]}}
 function aiGameCfg(r){const T=GTYPES[r.data.type];return{type:r.data.type,title:r.data.title,d:r.d,count:r.data.rows.length,time:T.timed?20:20,level:'all',[T.f]:clone(r.data.rows),updated:new Date().toISOString()}}
@@ -167,7 +168,7 @@ async function aiSaveLesson(open){const r=AI.res;if(!await ensureMe())return;con
  delete L0._id;if(r.module==='lesson')L0.content=clone(r.data.content);L0.ai={module:r.module,input:r.input,data:r.data,d:r.d,warnings:r.warnings};
  try{await S.set(S.up('L_'+L0.id),L0)}catch(e){return toast('تعذّر الحفظ. جرّبي مرة أخرى.')}
  const k=ME.lessons.findIndex(x=>x._id==='L_'+L0.id);if(k>=0)ME.lessons[k]={...L0,_id:'L_'+L0.id};else ME.lessons.unshift({...L0,_id:'L_'+L0.id});
- r.saved={kind:'L',id:'L_'+L0.id};aiStore('res',r);regTeacher();toast(ng?`حُفظ في «دروسي» مع ${ar(ng)} لعبة في «ألعابي»`:'حُفظ في «دروسي»');
+ r.saved={kind:'L',id:'L_'+L0.id};aiStore('res',r);regTeacher();toast(ng?`حُفظ في «دروسي» ومكتبة الدروس مع ${ar(ng)} لعبة في «ألعابي»`:'حُفظ في «دروسي» وفي مكتبة الدروس');
  if(open)openStudio(L0,false);else aiRender()}
 async function aiSaveGame(edit){const r=AI.res;if(!await ensureMe())return;const id=r.saved&&r.saved.kind==='G'?r.saved.id:'G_'+uid(),o={...aiGameCfg(r),ai:{module:'game',input:r.input,data:r.data,d:r.d}};
  try{await S.set(S.up(id),o)}catch(e){return toast('تعذّر الحفظ')}const k=ME.games.findIndex(x=>x._id===id);if(k>=0)ME.games[k]={...o,_id:id};else ME.games.unshift({...o,_id:id});
@@ -175,18 +176,24 @@ async function aiSaveGame(edit){const r=AI.res;if(!await ensureMe())return;const
 async function aiSaveDoc(){const r=AI.res;if(!await ensureMe())return;const id=r.saved&&r.saved.kind==='A'?r.saved.id:'A_'+uid();
  const o={module:r.module,title:aiTitle(r),input:r.input,data:r.data,warnings:r.warnings,d:r.d,created:r.at,updated:new Date().toISOString()};
  try{await S.set(S.up(id),o)}catch(e){return toast('تعذّر الحفظ')}r.saved={kind:'A',id};aiStore('res',r);AI.lib=null;toast('حُفظ في مكتبتك');aiRender()}
+/* admin: publish an AI lesson to the shared lessons library (catalog), visible to every teacher */
+async function aiPublish(){const r=AI.res;if(!S.admin||!r)return;const I=r.input,{slides}=aiSlides(r);
+ if(!await confirmBox('سيظهر هذا الدرس في مكتبة الدروس لجميع المستخدمين. هل تنشرينه؟','انشريه'))return;
+ const id='lesson-ai-'+uid().toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,10);
+ const body={kind:'lesson',meta:{stage:stageKey(I.stage),subj:I.subject||'',grade:I.grade||'',unit:I.unit||'',sem:semKey(I.semester),d:r.d},content:{...(r.module==='lesson'?clone(r.data.content):{}),title:aiTitle(r)},slides:clone(slides),updated:new Date().toISOString()};
+ try{await saveCatalog(id,body);toast('نُشر في مكتبة الدروس للجميع')}catch(e){toast('تعذّر النشر')}}
 const aiSave=()=>({presentation:()=>aiSaveLesson(false),lesson:()=>aiSaveLesson(false),game:()=>aiSaveGame(false)}[AI.res.module]||aiSaveDoc)();
 
 /* ---------- result views ---------- */
 function aiResult(){const r=AI.res;if(!r){AI.view='home';return aiHome()}const M=AIM[r.module],I=r.input;
  const saved=r.saved?`<span class="bd ok">${ic('check')}${r.saved.dirty?'محفوظ (تعديلات جديدة غير محفوظة)':'محفوظ في مكتبتك'}</span>`:`<span class="bd warn">مسودة غير محفوظة</span>`;
  return `<div class="aiResH"><button class="btn ter sm" data-aihome>${ic('arrow-right')}كل الأدوات</button><span class="aiModP sm">${aiPic(M.pic)}</span><div class="grow"><span class="bd y">${M.n}</span> ${saved}<h2>${esc(aiTitle(r))}</h2><p class="note">${esc([I.stage,I.grade,I.subject,I.unit,I.semester].filter(Boolean).join(' · '))}</p></div>
- <div class="acts"><button class="btn pri" data-aisave>${ic('save')}${r.saved?'احفظي التعديلات':'احفظي في مكتبتي'}</button><button class="btn sec" data-airedo title="توليد جديد بنفس البيانات">${ic('refresh-cw')}توليد جديد</button></div></div>
+ <div class="acts"><button class="btn pri" data-aisave>${ic('save')}${r.saved?'احفظي التعديلات':'احفظي في مكتبتي'}</button><button class="btn sec" data-airedo title="توليد جديد بنفس البيانات">${ic('refresh-cw')}توليد جديد</button>${S.admin&&['lesson','presentation'].includes(r.module)?`<button class="btn ter" data-aipub title="يظهر في مكتبة الدروس لكل المستخدمين">${ic('globe')}انشريه في المكتبة للجميع</button>`:''}</div></div>
  <div class="aiReview">${ic('badge-alert')}<p><b>محتوى مولّد بالذكاء الاصطناعي يحتاج مراجعتك.</b> تحققي من صحة المعلومات والإجابات ومناسبتها لطلابك قبل الاستخدام. ${I.source?'اعتمد المساعد على النص الذي أرفقتِه.':'لم يُتحقَّق من مطابقته للمنهج لأنه لم يُرفق نص من الكتاب.'}</p></div>
  ${r.warnings&&r.warnings.length?`<details class="aiWarn" open><summary>${ic('triangle-alert')}ملاحظات التحقق التلقائي (${ar(r.warnings.length)})</summary><ul>${r.warnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></details>`:''}
  <p class="note aiRgN">${ic('refresh-ccw')}يمكنك إعادة توليد أي جزء وحده. متبقٍ اليوم: <b id="aiRegenLeft">${ar((AI.st&&AI.st.regen&&AI.st.regen.left)|0)}</b> إعادة توليد. إن فشلت إعادة التوليد يبقى المحتوى كما هو.</p>
  <div id="aiRB">${({presentation:aiResDeck,lesson:aiResLesson,quiz:aiResQuiz,game:aiResGame,worksheet:aiResWs,prep:aiResPrep}[r.module])()}</div>`}
-function aiDesignRow(){return `<div class="aiDz"><span class="note">التصميم</span>${designBtns(AI.res.d,'data-aidz')}</div>`}
+function aiDesignRow(){const r=AI.res,free=r.data&&r.data.theme;return `<div class="aiDz"><span class="note">التصميم</span>${free?`<button type="button" class="wp ${!r.noTheme?'on':''}" data-aidz="__free" aria-pressed="${!r.noTheme}"><span class="dot" style="background:${esc(r.data.theme.accent)}"></span>${esc(r.data.theme.name||'تصميم المساعد')}</button>`:''}${designBtns(free&&!r.noTheme?'':r.d,'data-aidz')}</div>`}
 function aiResDeck(){const r=AI.res,{slides,map}=aiSlides(r);AI._map=map;AI._slides=slides;const gi=Math.min(AI.gi,slides.length-1);
  return `${aiDesignRow()}${gallery('aiGal',slides.map((s,i)=>({slide:s,label:ar(i+1)})),{label:'شرائح العرض'})}
  <div class="aiSlTools" id="aiSlTools">${aiSlTools(gi)}</div>
@@ -290,8 +297,9 @@ async function aiClick(e){const b=e.target.closest('button,[data-aimod]');if(!b)
  if(b.hasAttribute('data-aidiscard')){if(!await confirmBox('حذف المسودة غير المحفوظة؟','احذفيها'))return;AI.res=null;aiStore('res',null);return aiRender()}
  if(!r)return pageClick(e);
  if(b.hasAttribute('data-aisave'))return aiSave();
+ if(b.hasAttribute('data-aipub'))return aiPublish();
  if(b.hasAttribute('data-airedo')){AI.mod=r.module;AI.form={...(AI.form||{}),...r.input};AI.view='form';return aiRender()}
- if(d.aidz){r.d=d.aidz;aiDirty();return aiRender()}
+ if(d.aidz){if(d.aidz==='__free')r.noTheme=false;else{r.d=d.aidz;if(r.data&&r.data.theme)r.noTheme=true}aiDirty();return aiRender()}
  if(b.hasAttribute('data-aiplay')){const {slides}=aiSlides(r);return openPlayer(slides,aiTitle(r))}
  if(b.hasAttribute('data-aistudio'))return aiSaveLesson(true);
  if(b.hasAttribute('data-aijr'))return openJourney({id:'ai'+r.id,title:aiTitle(r),c:r.data.content,d:r.d,subj:r.data.content.sub});

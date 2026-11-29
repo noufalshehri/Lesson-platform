@@ -90,9 +90,9 @@ function bindStudio(){const app=$('#app');
   if(d.addbx)return addEl(EL('box',{s:d.addbx,x:30,y:25,w:40,h:d.addbx==='circle'?50:40,z:0}));
   if(b.hasAttribute('data-addimg')||b.hasAttribute('data-repimg')){if(!lim('upload'))return needPlan('رفع الصور متاح في الباقة الأساسية فما فوق');const src=await pickImage();if(!src)return;if(b.hasAttribute('data-repimg')&&el){push();el.src=src;delete el.emo;return changed(true)}return addEl(EL('pic',{src,fr:'frame',x:35,y:25,w:30}))}
   if(d.mlib||d.mlibr){if(!lim('upload'))return needPlan('مكتبة الصور متاحة في الباقة الأساسية فما فوق');const kind=d.mlib||d.mlibr,src=await openMediaLib(kind);if(!src)return;if(d.mlibr&&el){push();el.src=src;delete el.emo;return changed(true)}return addEl(EL('pic',{src,fr:kind==='icon'?'none':'frame',x:35,y:25,w:kind==='icon'?22:30}))}
-  if(d.bgd!=null){push();s.d=d.bgd;delete s.bg;return changed(true)}
-  if(d.bgg!=null){push();s.bg=+d.bgg;return changed(true)}
-  if(b.hasAttribute('data-bgall')){push();ED.L.slides.forEach(x=>{x.d=s.d;if(s.bg!=null)x.bg=s.bg;else delete x.bg});ED.L.d=s.d;toast('طُبّقت الخلفية على كل الشرائح');return changed(true)}
+  if(d.bgd!=null){push();s.d=d.bgd;delete s.bg;delete s.th;return changed(true)}
+  if(d.bgg!=null){push();s.bg=+d.bgg;delete s.th;return changed(true)}
+  if(b.hasAttribute('data-bgall')){push();ED.L.slides.forEach(x=>{x.d=s.d;if(s.bg!=null)x.bg=s.bg;else delete x.bg;if(s.th)x.th={...s.th};else delete x.th});ED.L.d=s.d;toast('طُبّقت الخلفية على كل الشرائح');return changed(true)}
   if(!el)return;
   if(d.pcol!=null){push();if(d.pcol)el.c=d.pcol;else delete el.c;return changed(true)}
   if(d.pal){push();el.al=d.pal;return changed(true)}
@@ -160,16 +160,16 @@ function svgPng(svg,w,h){return new Promise(res=>{let done=false;const fin=v=>{i
 async function exportPptx(Ls){if(!lim('export'))return needPlan('تصدير PowerPoint متاح في الباقة الأساسية فما فوق');toast('جارٍ تجهيز ملف PowerPoint…');
  {let ok=false;for(const u of['https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js','https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js']){try{await loadScript(u);if(window.PptxGenJS){ok=true;break}}catch(e){}}if(!ok)return toast('تعذّر تحميل أداة التصدير، تأكدي من الاتصال وحاولي مرة أخرى')}
  try{const P=new PptxGenJS();let skip=0;P.layout='LAYOUT_16x9';P.rtlMode=true;P.title=Ls.title;const H=5.625,Wd=10,pt=v=>Math.max(8,Math.round(num(v)*H*72/100));
-  for(const s of Ls.slides){const sl=P.addSlide();const D=DESIGNS[s.d]||DESIGNS.adv;
-   if(s.bg!=null&&GRADS[s.bg]){const m=GRADS[s.bg].match(/#[0-9a-f]{6}/i);sl.background={color:(m?m[0]:'#ffffff').slice(1)}}else{const bg=(DESIGNS[s.d]&&DESIGNS[s.d].img)?await rasterData(`img/wc/${s.d}.webp`,1280,720):await svgPng(scene(s.d||'adv'),1280,720);if(bg)sl.background={data:bg.replace(/^data:/,'')};else sl.background={color:((DESIGNS[s.d]||DESIGNS.adv).c2||'#ffffff').slice(1)}}
+  for(const s of Ls.slides){const sl=P.addSlide();const TH=s.th?thSafe(s.th):null,D=TH?{...(DESIGNS[s.d]||DESIGNS.adv),c:TH.accent,c2:TH.card,c3:TH.accent2}:DESIGNS[s.d]||DESIGNS.adv;
+   if(TH){const bg=await svgPng(themeSVG(TH),1280,720);sl.background=bg?{data:bg.replace(/^data:/,'')}:{color:TH.bg[0].slice(1)}}else if(s.bg!=null&&GRADS[s.bg]){const m=GRADS[s.bg].match(/#[0-9a-f]{6}/i);sl.background={color:(m?m[0]:'#ffffff').slice(1)}}else{const bg=(DESIGNS[s.d]&&DESIGNS[s.d].img)?await rasterData(`img/wc/${s.d}.webp`,1280,720):await svgPng(scene(s.d||'adv'),1280,720);if(bg)sl.background={data:bg.replace(/^data:/,'')};else sl.background={color:((DESIGNS[s.d]||DESIGNS.adv).c2||'#ffffff').slice(1)}}
    if(s.n&&sl.addNotes)sl.addNotes(s.n);
    {const B=BRAND(),reg=B.region?'الإدارة العامة للتعليم '+(/^ب/.test(B.region)?B.region:'ب'+B.region):'',sch=B.school?(/^مدرس/.test(B.school)?B.school:'مدرسة '+B.school):'',lines=[...(B.moe?['المملكة العربية السعودية','وزارة التعليم']:[]),B.moe?reg:'',sch].filter(Boolean);
     if(B.moe){const lg=await rasterData(MOE_SRC,480,365);if(lg)sl.addImage({data:lg.replace(/^data:/,''),x:9.12,y:.08,w:.72,h:.55})}
     if(lines.length)sl.addText(lines.join('\n'),{x:B.moe?6.1:6.9,y:.06,w:3,h:.62,fontSize:7,bold:true,color:'1F2937',fontFace:'Arial',rtlMode:true,align:'right',valign:'middle'});
     if(B.name)sl.addText('المعلمة: '+B.name,{x:.12,y:5.25,w:3,h:.3,fontSize:10,bold:true,color:'1F2937',fontFace:'Arial',rtlMode:true,align:'left'})}
    for(const e of (s.els||[]).slice().sort((a,b)=>(a.z|0)-(b.z|0))){try{const x=num(e.x)/100*Wd,y=num(e.y)/100*H,w=(num(e.w)||20)/100*Wd,h=e.h?num(e.h)/100*H:null;const tx={fontFace:'Arial',rtlMode:true,align:e.al==='left'?'left':e.al==='center'?'center':'right',valign:'top'};
-    if(e.t==='box'){sl.addShape(P.ShapeType.roundRect,{x,y,w,h:h||1,fill:{color:e.s==='note'?'FEF9C3':'FFFFFF',transparency:e.s==='card'||e.s==='cover'?6:0},rectRadius:.2,line:{color:D.c3.slice(1),width:1}});continue}
-    if(e.t==='text'){const tag=e.s==='tag'||e.s==='kick';sl.addText(String(e.txt||''),{...tx,x,y,w,h:h||Math.max(.4,pt(e.fs)/72*1.6*Math.ceil(String(e.txt||'').length/Math.max(8,w*7))),fontSize:pt(e.fs),bold:e.s==='title'||!!e.b,color:(hex(e.c)||(tag&&e.s==='tag'?'#ffffff':'#1f2937')).slice(1),fill:e.s==='tag'?{color:D.c.slice(1)}:undefined});continue}
+    if(e.t==='box'){sl.addShape(P.ShapeType.roundRect,{x,y,w,h:h||1,fill:{color:hex(e.c)?e.c.slice(1):e.s==='note'?'FEF9C3':TH?TH.card.slice(1):'FFFFFF',transparency:!hex(e.c)&&(e.s==='card'||e.s==='cover')?6:0},rectRadius:.2,line:{color:D.c3.slice(1),width:1}});continue}
+    if(e.t==='text'){const tag=e.s==='tag'||e.s==='kick';sl.addText(String(e.txt||''),{...tx,x,y,w,h:h||Math.max(.4,pt(e.fs)/72*1.6*Math.ceil(String(e.txt||'').length/Math.max(8,w*7))),fontSize:pt(e.fs),bold:e.s==='title'||!!e.b,color:(hex(e.c)||(tag&&e.s==='tag'?'#ffffff':TH?TH.ink:'#1f2937')).slice(1),fill:e.s==='tag'?{color:D.c.slice(1)}:undefined});continue}
     if(e.t==='pic'){const src=safeSrc(e.src);if(okImg(src))sl.addImage({data:src.replace(/^data:/,''),x,y,w,h:w*.75});else sl.addText(e.emo||'⭐',{x,y,w,h:w*1.1,fontSize:Math.round(w*72*.7),align:'center'});continue}
     if(e.t==='stk'||e.t==='masc'){const svg=e.t==='stk'?(STK[e.k]||STK.star):mascot(e.k||D.m);const ar_=e.t==='masc'?256/200:1;const png=await svgPng(svg,400,Math.round(400*ar_));if(png)sl.addImage({data:png.replace(/^data:/,''),x,y,w,h:w*ar_*Wd/Wd});if(e.say)sl.addText(e.say,{...tx,x:x+w*.3,y:Math.max(0,y-.4),w:w*1.6,h:.35,fontSize:11,fill:{color:'FFFFFF'},color:'1F2937',align:'center'});continue}
     if(e.t==='w'){const wd=e.data||{};let lines=[];

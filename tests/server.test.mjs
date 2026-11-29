@@ -219,3 +219,16 @@ test('AI media libraries: library requests survive normalisation only in the all
   assert.ok(pics.includes('photo:sand dunes')); assert.ok(pics.includes('icon:palm tree')); assert.ok(pics.includes('icon:sun'));
   assert.ok(!pics.some(p => /<|photo:a$/.test(p)));
 });
+
+test('free design: theme, layouts and visual slides are normalized safely', async () => {
+  const M = await import('../lib/ai/modules.js');
+  const t = M.normTheme({ name: 'x', bg: ['#eff6ff', 'red;}'], accent: '#0e7490', accent2: 'nope', ink: '#0f172a', card: '#fff', motif: 'waves<script>' });
+  assert.match(t.bg[0], /^#[0-9a-f]{6}$/i); assert.match(t.bg[1], /^#[0-9a-f]{3,6}$/i);
+  assert.match(t.accent2, /^#[0-9a-f]{3,6}$/i); assert.ok(M.MOTIFS.includes(t.motif));
+  const v = M.normSlide({ type: 'visual', title: 'الغيوم', pic: 'photo:clouds', caption: 'ماذا ترون؟' });
+  assert.equal(v.type, 'visual'); assert.equal(v.pic, 'photo:clouds');
+  assert.equal(M.normSlide({ type: 'visual', title: 'بلا صورة', pic: '' }), null);
+  const inp = M.validateInput('presentation', { subject: 'علوم', stage: 'المرحلة الابتدائية', lesson: 'دورة الماء', style: 'free' });
+  const p = M.buildPrompt('presentation', inp.value || inp);
+  assert.match(p.user, /layout/); assert.match(p.user, /theme/);
+});
