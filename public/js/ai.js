@@ -54,7 +54,7 @@ const aiTitle=r=>r.module==='lesson'?r.data.content.title:r.data.title||'';
 
 /* ---------- form ---------- */
 function aiDefForm(m){const f=AI.form||{};const stage=f.stage||((ME.p&&ME.p.stage==='رياض الأطفال')?'رياض الأطفال':'المرحلة الابتدائية');
- return{stage,grade:f.grade||AI_STAGES[stage][0],subject:f.subject||'',semester:f.semester||'',unit:f.unit||'',lesson:f.lesson||'',objectives:f.objectives||'',scope:f.scope||'lesson',lessons:f.lessons||'',difficulty:f.difficulty||'متوسط',style:f.style||'cartoon',lang:f.lang||'ar',source:f.source||'',notes:'',
+ return{stage,grade:f.grade||AI_STAGES[stage][0],subject:f.subject||'',semester:f.semester||'',unit:f.unit||'',lesson:f.lesson||'',objectives:f.objectives||'',media:f.media!==false,scope:f.scope||'lesson',lessons:f.lessons||'',difficulty:f.difficulty||'متوسط',style:f.style||'cartoon',lang:f.lang||'ar',source:f.source||'',notes:'',
   count:(f.counts||{})[m]||{presentation:10,lesson:5,quiz:10,game:10,worksheet:5}[m],acts:f.acts||['mcq','tf','sort','flip','match'],types:f.types||['mcq','tf','fill'],kinds:f.kinds||['mcq','fill','match','short'],gameType:f.gameType||'star',duration:f.duration||45}}
 function aiChips(name,list,sel,lockOf){return `<div class="aiChips" role="group">${list.map(([k,l,g])=>{const lk=lockOf&&g&&gameLocked(g);return `<label class="aiChip ${lk?'lk':''}"><input type="checkbox" name="${name}" value="${k}" ${sel.includes(k)&&!lk?'checked':''} ${lk?'disabled':''}><span>${l}${lk?ic('lock'):''}</span></label>`}).join('')}</div>`}
 function aiFormView(){const m=AI.mod,M=AIM[m],f=aiDefForm(m),q=aiLeft(m),ok=AI.st&&AI.st.available&&q.left>0&&q.enabled!==false;
@@ -83,14 +83,15 @@ function aiFormView(){const m=AI.mod,M=AIM[m],f=aiDefForm(m),q=aiLeft(m),ok=AI.s
   ${m==='quiz'?`<div class="lab">أنواع الأسئلة${aiChips('types',AI_QT,f.types)}</div>`:''}
   ${m==='worksheet'?`<div class="lab">أقسام الورقة${aiChips('kinds',AI_WK,f.kinds)}</div>`:''}
   ${m==='game'?`<div class="lab">نوع اللعبة<div class="aiGames">${GT_ORDER.map(t=>{const lk=gameLocked(t);return `<label class="aiGT ${lk?'lk':''}"><input type="radio" name="gameType" value="${t}" ${t===f.gameType&&!lk?'checked':''} ${lk?'disabled':''}>${gameArt(t)}<b>${esc(GTYPES[t].name)}</b>${lk?`<small>${ic('lock')}باقة أعلى</small>`:''}</label>`}).join('')}</div></div>`:''}
+  ${m!=='prep'?`<label class="aiMedia"><input type="checkbox" name="media" value="1" ${f.media?'checked':''}><span>${ic('library')}<b>استخدمي المكتبات المجانية</b><small>إذا لم تناسب صور الموقع، يجلب المساعد صورًا حقيقية من Openverse (ملكية عامة) وأيقونات ورسومات من Iconify، بدون أشخاص أو حيوانات.</small></span></label>`:''}
   <label class="lab">ملاحظات للمساعد (اختياري)<textarea class="in" name="notes" rows="2" maxlength="400" placeholder="مثل: ركّزي على أمثلة من البيئة السعودية"></textarea></label>
   <p class="aiPriv">${ic('landmark')}الترويسة (شعار الوزارة واسمك) تُضاف تلقائيًا، ويمكنك إخفاؤها من <a href="#dashboard">ملفي</a>.</p><p class="aiPriv">${ic('lock')}لا تكتبي أسماء الطلاب أو أرقامًا أو بيانات شخصية؛ تُحذف الأرقام والروابط والبريد تلقائيًا قبل الإرسال.</p></div></div>
  <div class="aiGo"><button class="btn pri lg" ${ok?'':'disabled'}>${ic('sparkles')}${M.btn}</button><span class="aiQ ${q.left?'':'none'}">${AI.st&&AI.st.available?`متبقٍ اليوم ${ar(q.left)} من ${ar(q.limit)} · تتجدد منتصف الليل`:''}</span></div></form>`}
 function aiReadForm(){const fm=$('#aiForm'),fd=new FormData(fm),g=k=>String(fd.get(k)||'').trim(),m=AI.mod;
- const inp={stage:g('stage'),grade:g('grade'),subject:g('subject'),semester:g('semester'),unit:g('unit'),lesson:g('lesson'),scope:['quiz','worksheet','game'].includes(m)?(g('scope')||'lesson'):'lesson',lessons:g('lessons').split('\n').map(x=>x.trim()).filter(x=>x.length>1).slice(0,12),objectives:g('objectives'),difficulty:g('difficulty')||'متوسط',style:g('style')||'cartoon',lang:g('lang')||'ar',source:g('source'),notes:g('notes')};
+ const inp={media:m!=='prep'&&fd.get('media')==='1',stage:g('stage'),grade:g('grade'),subject:g('subject'),semester:g('semester'),unit:g('unit'),lesson:g('lesson'),scope:['quiz','worksheet','game'].includes(m)?(g('scope')||'lesson'):'lesson',lessons:g('lessons').split('\n').map(x=>x.trim()).filter(x=>x.length>1).slice(0,12),objectives:g('objectives'),difficulty:g('difficulty')||'متوسط',style:g('style')||'cartoon',lang:g('lang')||'ar',source:g('source'),notes:g('notes')};
  if(fd.get('count')!=null)inp.count=+en(g('count'))||undefined;if(fd.get('duration')!=null)inp.duration=+g('duration');
  if(m==='presentation')inp.acts=fd.getAll('acts');if(m==='quiz')inp.types=fd.getAll('types');if(m==='worksheet')inp.kinds=fd.getAll('kinds');if(m==='game')inp.gameType=g('gameType')||'star';
- const F=AI.form||{};Object.assign(F,{stage:inp.stage,grade:inp.grade,subject:inp.subject,semester:inp.semester,unit:inp.unit,lesson:inp.lesson,scope:inp.scope,lessons:g('lessons'),objectives:inp.objectives,difficulty:inp.difficulty,style:inp.style,lang:inp.lang,source:inp.source});
+ const F=AI.form||{};Object.assign(F,{media:m==='prep'?F.media:inp.media,stage:inp.stage,grade:inp.grade,subject:inp.subject,semester:inp.semester,unit:inp.unit,lesson:inp.lesson,scope:inp.scope,lessons:g('lessons'),objectives:inp.objectives,difficulty:inp.difficulty,style:inp.style,lang:inp.lang,source:inp.source});
  F.counts={...(F.counts||{}),[m]:inp.count};if(inp.acts)F.acts=inp.acts;if(inp.types)F.types=inp.types;if(inp.kinds)F.kinds=inp.kinds;if(inp.gameType)F.gameType=inp.gameType;if(inp.duration)F.duration=inp.duration;AI.form=F;aiStore('form',F);return inp}
 
 /* ---------- generation ---------- */
@@ -106,6 +107,7 @@ async function aiGenerate(inp){if(AI.busy)return toast('يوجد طلب قيد �
  if(AI.res&&!AI.res.saved&&!await confirmBox('لديك مسودة غير محفوظة. ستُستبدل بالنتيجة الجديدة. هل تتابعين؟','نعم، ولّدي'))return;
  AI.busy=true;AI.view='loading';aiRender();aiTicker();
  try{const r=await aiCall('POST','/generate',{module:m,input:inp});
+  if(r.input&&r.input.media){const h=$('.aiLoad h2');const got=await mlResolve(r.data,(i,n)=>{if(h)h.textContent=`نجلب الصور من المكتبات المجانية… (${ar(i)} من ${ar(n)})`});if(got.found&&got.filled<got.found)(r.warnings=r.warnings||[]).push(`تعذّر جلب ${got.found-got.filled} من صور المكتبات، فتُركت بدون صورة.`)}
   AI.res={id:uid(),module:m,input:r.input,data:r.data,warnings:r.warnings||[],at:new Date().toISOString(),saved:null,d:aiDesign(r.input.style)};AI.tmp=[];AI.gi=0;AI.edit=false;aiStore('res',AI.res);AI.view='result';sfx('star')}
  catch(e){AI.view='form';aiRender();aiErr(e)}
  finally{AI.busy=false;clearInterval(_aiTick);aiStatus(true).then(()=>{if(AI.view!=='loading')aiRender()})}}
@@ -113,7 +115,7 @@ function aiErr(e){const d=openDialog(`<div class="aiErr">${ic('cloud-off')}<h2 c
 // Regenerates one part. The current content is replaced only after a valid answer arrives.
 async function aiRegen(part,current,apply,btn){if(AI.busy)return toast('يوجد طلب قيد التنفيذ، انتظري لحظات');const r=AI.res;if(!r)return;if(!(AI.st&&AI.st.regen&&AI.st.regen.left>0))return toast('انتهت حصة إعادة التوليد لليوم');
  AI.busy=true;const old=btn&&btn.innerHTML;if(btn){btn.disabled=true;btn.innerHTML=`<span class="aiSpin"></span>جارٍ…`}
- try{const j=await aiCall('POST','/regen',{module:r.module,part,input:r.input,current});apply(j.value);if(j.warnings&&j.warnings.length)r.warnings=[...new Set([...j.warnings,...r.warnings])].slice(0,12);r.saved=r.saved?{...r.saved,dirty:1}:null;AI.busy=false;
+ try{const j=await aiCall('POST','/regen',{module:r.module,part,input:r.input,current});const box={v:j.value};if(r.input&&r.input.media)await mlResolve(box);apply(box.v);if(j.warnings&&j.warnings.length)r.warnings=[...new Set([...j.warnings,...r.warnings])].slice(0,12);r.saved=r.saved?{...r.saved,dirty:1}:null;AI.busy=false;
   // the teacher may have moved on: only touch the screen and the draft if this result is still the one on show
   if(AI.res===r){aiStore('res',r);if(AI.view==='result'){const y=scrollY;aiRender();window.scrollTo(0,y)}}toast('تم إعادة التوليد');sfx('pop')}
  catch(e){AI.busy=false;if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=old}toast(e.message||'تعذّرت إعادة التوليد، بقي المحتوى كما هو')}
