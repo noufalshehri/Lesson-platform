@@ -48,7 +48,7 @@ function widget(e,d,ctx){const w=e.data||{},done=!!(ctx.done&&ctx.done.has(e.id)
   case 'sort':{const cats=w.cats||[],its=(w.items||[]);return `<div class="wg sortw" data-n="${its.length}"><div class="sbins">${cats.map((c,k)=>`<div class="sbin sb${k}" data-bin="${k}" role="button" tabindex="0" aria-label="ضعوا هنا: ${esc(c)}"><b>${esc(c)}</b><div class="sbz"></div></div>`).join('')}</div><div class="stray">${its.map((x,k)=>`<button class="sitem" data-sc="${x.c}" data-k="${k}">${x.pic?`<span class="sp">${picHTML(x.pic)}</span>`:''}<span>${esc(x.t)}</span></button>`).join('')}</div></div>`}
   case 'levels':return `<div class="wg lvw">${(w.items||[]).map(t=>{const k=LVK(t.lv);return `<div class="lvc lv-${k}"><div class="lvh"><span class="lvi">${STK[LVL[k].s]}</span><b>${esc(LVL[k].n)}</b><small>${esc(LVL[k].d)}</small></div><p>${esc(t.t)}</p></div>`}).join('')}</div>`;
   case 'compare':return `<div class="wg cmpw"><div class="cmph"><span class="cx">${ICO.no} خطأ شائع</span><span class="cv">${ICO.ok} الصواب</span></div>${(w.items||[]).map(r=>`<div class="cmpr"><p class="cx">${esc(r[0])}</p><p class="cv">${esc(r[1])}</p></div>`).join('')}</div>`;
-  case 'timer':{const sec=Math.max(30,Math.min(1200,(num(w.min)||3)*60));return `<div class="wg tmw"><div class="tml"><span class="kick">استراتيجية</span><h3 class="kq">${esc(w.strategy||'نشاط تعاوني')}</h3><ol class="stp">${(w.steps||[]).map((t,i)=>`<li><b>${ar(i+1)}</b><span>${esc(t)}</span></li>`).join('')}</ol></div><div class="tmr" data-sec="${sec}"><div class="tmc" style="--p:1"><b class="tmv">${ar(Math.floor(sec/60))}:${ar('00')}</b></div>${play?`<div class="acts"><button class="btn pri sm" data-timer="go">ابدؤوا</button><button class="btn sec sm" data-timer="reset">من جديد</button></div>`:''}</div></div>`}
+  case 'timer':{const sec=Math.max(30,Math.min(1200,(num(w.min)||3)*60));return `<div class="wg tmw"><div class="tml"><span class="kick">استراتيجية</span><h3 class="kq">${esc(w.strategy||'نشاط تعاوني')}</h3>${(()=>{const st=typeof stratFind==='function'?stratFind(w.strategy):null;return st?`<div class="stch"><span>${esc(st.g)}</span><span>${ar(Math.round(sec/60))} دقائق</span></div>`:''})()}<ol class="stp">${(w.steps||[]).map((t,i)=>`<li><b>${ar(i+1)}</b><span>${esc(t)}</span></li>`).join('')}</ol></div><div class="tmr" data-sec="${sec}"><div class="tmc" style="--p:1"><b class="tmv">${ar(Math.floor(sec/60))}:${ar('00')}</b></div>${play?`<div class="acts"><button class="btn pri sm" data-timer="go">ابدؤوا</button><button class="btn sec sm" data-timer="reset">من جديد</button></div>`:''}</div></div>`}
   case 'scale':return `<div class="wg scale">${w.p?`<div class="exitp"><span class="kick">بطاقة الخروج</span><h3 class="kq">${esc(w.p)}</h3></div>`:''}<h3 class="kq ${w.p?'sm':''}">${esc(w.q||'كيف كان فهمك للدرس؟')}</h3><div class="faces">${[['#22c55e','فهمت جيدًا'],['#facc15','فهمت أغلبه'],['#ef4444','أحتاج مساعدة']].map(([f,l])=>`<button class="face" data-face="${esc(l)}"><span><svg viewBox="0 0 40 40" width="1em" height="1em" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="${f}" stroke="#1f2937" stroke-width="3"/><circle cx="14" cy="13" r="5" fill="#fff" opacity=".55"/></svg></span><small>${l}</small></button>`).join('')}</div></div>`;
   case 'game':{const g=findGame(w.ref);return `<div class="wg gm"><div class="gmi">${g?gameArt(g.type):STK.gift}</div><div><span class="kick">لعبة الدرس</span><h3 class="kq">${esc(g?g.title:'لعبة')}</h3><p class="hint">${esc(g?GTYPES[g.type].name:'')}</p>${play?`<button class="btn pri gmb" data-game="${esc(w.ref)}">ابدؤوا اللعبة</button>`:''}</div></div>`}
   case 'podium':{const r=((typeof MOT!=="undefined"?MOT.teams():[])).slice().sort((a,b)=>b.s-a.s).slice(0,3);return `<div class="wg endv"><h2 class="kt">أحسنتم يا أبطال!</h2><div class="podium">${[1,0,2].map(k=>r[k]?`<div class="pod p${k+1}">${k===0?TROPHY:''}<span class="pn">${esc(r[k].n)}</span><span class="ps">${rwHTML((DESIGNS[d]||DESIGNS.adv).reward)} ${ar(r[k].s)}</span><div class="pb">${ar(k+1)}</div></div>`:'').join('')}</div>${play?`<button class="btn pri" data-a="cert">شهادة للفريق الفائز</button>`:''}</div>`}
@@ -88,7 +88,7 @@ const L={
  levels(d,title,items,say='اختاروا تحدّيكم'){return SL(d,[CARD(),TAG(title),W('levels',{items}),PEEK(d,say)],'slide')},
  mistakes(d,items){return SL(d,[CARD(),TAG('انتبهوا! أخطاء شائعة'),W('compare',{items:items.slice(0,3)}),PEEK(d,'لا نقع فيها!')],'slide')},
  model(d,items){return SL(d,[CARD(),TAG('نمذجة: مثال محلول'),W('steps',{items:items.slice(0,6)}),PEEK(d,'شاهدوا معي')],'slide')},
- activity(d,strategy,steps,min){return SL(d,[CARD(),TAG('نشاط تعاوني'),W('timer',{strategy,steps:steps.slice(0,4),min}),PEEK(d,'نعمل معًا')],'zoom')},
+ activity(d,strategy,steps,min){const st=stratFind(strategy);if(st){steps=steps&&steps.length?steps:st.steps;min=min||st.min}return SL(d,[CARD(),TAG(st&&st.g!=='مجموعات'&&st.g!=='ثنائيات'?'استراتيجية التدريس':'نشاط تعاوني'),W('timer',{strategy,steps:steps.slice(0,4),min}),PEEK(d,'نعمل معًا')],'zoom')},
  exit(d,p){return SL(d,[CARD(),TAG('تقويم ختامي'),W('scale',{p,q:'كيف كان فهمك للدرس اليوم؟'}),PEEK(d,'قبل أن نخرج')],'fade')},
  phase(d,n,title,sub){return SL(d,[EL('box',{x:14,y:24,w:72,h:52,s:'cover'}),T(ar(n),{s:'kick',x:20,y:32,w:60,fs:5,al:'center'}),T(title,{s:'title',x:20,y:40,w:60,fs:9,al:'center',anim:'pop'}),T(sub,{s:'body',x:20,y:60,w:60,fs:4,al:'center',c:'#475569'})],'zoom')},
  mcqPic(d,q,L){return SL(d,[CARD(),TAG('سؤال'),W('mcq',q),PEEK(d,'أيّها الصحيح؟')],'slide')},
@@ -119,7 +119,7 @@ const FIELDS={
  sort:{l:'نشاط تصنيف بالسحب (اكتبي اسم المجموعة لكل عنصر)',cols:[{l:'العنصر'},{l:'صورة',w:'s',img:1},{l:'المجموعة'}],k:2},
  pre:{l:'تقويم قبلي: ماذا يعرف الطلاب؟',cols:[{l:'السؤال'},{l:'صورة',w:'s',img:1},{l:'الإجابة الصحيحة'},{l:'خيار آخر'},{l:'خيار آخر'}]},
  model:{l:'نمذجة: مثال محلول خطوة بخطوة',cols:[{l:'الخطوة'}]},mistakes:{l:'أخطاء شائعة وتصحيحها',cols:[{l:'الخطأ الشائع'},{l:'الصواب'}]},
- strategy:{l:'استراتيجية النشاط التعاوني',t:'text'},act:{l:'خطوات النشاط',cols:[{l:'الخطوة'}]},actTime:{l:'وقت النشاط بالدقائق',t:'num',min:1,max:20,def:3},
+ strategy:{l:'استراتيجية التدريس (اختاري من المكتبة وتُعبّأ الخطوات تلقائيًا)',t:'strat'},act:{l:'خطوات النشاط (اختياري، تُؤخذ من الاستراتيجية إن تُركت فارغة)',cols:[{l:'الخطوة'}]},actTime:{l:'وقت النشاط بالدقائق',t:'num',min:1,max:20,def:3},
  diff:{l:'أنشطة متمايزة حسب المستوى',cols:[{l:'المستوى',w:'m',opt:['أنطلق','أتقدّم','أتميّز']},{l:'النشاط'}]},
  exit:{l:'بطاقة الخروج',t:'text'},hw:{l:'واجب متمايز',cols:[{l:'المستوى',w:'m',opt:['أنطلق','أتقدّم','أتميّز']},{l:'الواجب'}]},
  tf:{l:'صح أم خطأ',cols:[{l:'العبارة'},{l:'صورة',w:'s',img:1},{l:'الإجابة',w:'m',opt:['صح','خطأ']}]},
@@ -129,8 +129,8 @@ const FIELDS={
  tasks:{l:'المهام',cols:[{l:'المهمة'}]},note:{l:'ملاحظة لولي الأمر',t:'text'},tips:{l:'نصائح المراجعة',cols:[{l:'النصيحة'}]},summary:{l:'ملخص الدرس',cols:[{l:'نقطة'}]},
  game:{l:'لعبة مرتبطة بالدرس',t:'game'}
 };
-const CAT_FIELDS={explain:['title','sub','hook','hookPic','pre','goals','points','examples','model','mistakes','questions','summary','diff','exit','game'],intro:['title','sub','hook','hookPic','reveal','cards','goals'],goals:['title','sub','goals','steps'],
- concepts:['title','sub','points','cards','summary'],review:['title','sub','questions','tf','order','game'],assess:['title','sub','questions','tf','order','count','exit'],tasks:['title','sub','tasks','hw','steps','note'],
+const CAT_FIELDS={explain:['title','sub','hook','hookPic','pre','goals','points','examples','model','mistakes','strategy','act','actTime','questions','summary','diff','exit','game'],intro:['title','sub','hook','hookPic','reveal','cards','goals'],goals:['title','sub','goals','steps'],
+ concepts:['title','sub','points','cards','summary'],review:['title','sub','strategy','act','actTime','questions','tf','order','game'],assess:['title','sub','questions','tf','order','count','exit'],tasks:['title','sub','tasks','hw','steps','note'],
  story:['title','sub','pic','story','questions','moral'],lab:['title','sub','hook','hookPic','tools','steps','tf','result'],exam:['title','sub','summary','questions','tf','tips','game'],
  lesson:['title','sub','hook','hookPic','pre','goals','points','examples','model','mistakes','strategy','act','actTime','cards','order','count','sort','questions','tf','summary','diff','exit','hw','game']};
 const LVL={a:{n:'أنطلق',d:'دعم',s:'heart'},b:{n:'أتقدّم',d:'أساسي',s:'star'},c:{n:'أتميّز',d:'إثراء',s:'rocket'}};
@@ -146,7 +146,7 @@ function fullLesson(d,c,v,P,R,goals,ex,vv,full){const Q=R('questions'),form=Q.fi
  const md=R('model');if(md.length)P(NT(L.model(d,md.map(r=>r[0])),'النمذجة (أنا أعمل ← نعمل معًا ← أنت تعمل): نفّذي الخطوات أمامهم بصوت مسموع، ثم كرّريها معهم، ثم اطلبي من طالب تنفيذها وحده.'));
  const ms=R('mistakes');if(ms.length)P(NT(L.mistakes(d,ms),'اسألي: لماذا نقع في هذا الخطأ؟ ثم اطلبي تصحيحه من طالب.'));
  R('cards').forEach(f=>P(NT(L.flip(d,f),'اطلبي التوقع قبل قلب البطاقة.')));
- const ac=R('act');if(full&&(c.strategy||ac.length))P(NT(L.activity(d,c.strategy,ac.map(r=>r[0]),num(c.actTime)||3),'النشاط التعاوني: وزّعي الأدوار، وشغّلي المؤقت، وتجوّلي بين المجموعات لتقديم التغذية الراجعة.'));
+ const ac=R('act');if(c.strategy||ac.length)P(stratSlide(d,c,ac));
  {const so=R('sort');if(so.length>=2)P(NT(L.sort(d,so),'تدريب تفاعلي: يأتي طالب ويسحب بطاقة إلى مجموعتها، ويسأل الصف: هل توافقون؟ زر «إظهار الإجابة» يرتّب الكل.'))}
  R('order').forEach(o=>P(NT(L.order(d,o),'تدريب موجّه: يأتي طالب إلى السبورة ويرتّب، والبقية يتحققون.')));R('count').forEach(x=>P(NT(L.count(d,x),'تدريب موجّه: العدّ بصوت مسموع جماعيًا.')));
  fq.forEach(q=>P(NT(L.mcq(d,q,'تحقّق من فهمك'),'تقويم بنائي.')));
@@ -156,6 +156,11 @@ function fullLesson(d,c,v,P,R,goals,ex,vv,full){const Q=R('questions'),form=Q.fi
  R('tf').forEach(t=>P(NT(L.tf(d,t),'تقويم ختامي: اطلبي الإجابة بالإبهام للأعلى أو للأسفل ليشارك الجميع.')));
  if(c.exit)P(NT(L.exit(d,c.exit),'بطاقة الخروج: يجيب كل طالب ويختار وجهًا يعبّر عن فهمه. راجعي البطاقات لتخطيط الحصة القادمة.'));else if(full)P(L.scale(d));
  if(hw.length)P(NT(L.levels(d,'واجب متمايز',hw.map(r=>({lv:r[0],t:r[1]})),'اختاروا واجبكم'),'الواجب المتمايز: كل طالب يختار مستوى واجبه أو تحدّدينه له، والتميّز اختياري للجميع.'))}
+/* strategy slide from lesson fields: library steps and time fill what the teacher left empty; the teacher note explains how to run it */
+function stratSlide(d,c,ac){const st=stratFind(c.strategy),steps=ac.map(r=>r[0]);
+ return NT(L.activity(d,c.strategy||'',steps.length?steps:st?st.steps:[],num(c.actTime)||(st?st.min:3)),
+  st?`${st.n} (${st.g}): ${st.note} شغّلي المؤقت وتجوّلي بين ${st.g==='فردي'?'الطلاب':'المجموعات'} لتقديم التغذية الراجعة.`:'النشاط: وزّعي الأدوار، وشغّلي المؤقت، وتجوّلي بين المجموعات لتقديم التغذية الراجعة.')}
+function stratOpts(v){const st=stratFind(v),cur=String(v||'');return `<option value="">بدون استراتيجية</option>${cur&&!st?`<option value="${esc(cur)}" selected>${esc(cur)}</option>`:''}${STRATEGIES.map(s=>`<option value="${esc(s.n)}" ${st&&st.id===s.id?'selected':''}>${esc(s.n)} · ${esc(s.g)}${s.kg?' · مناسبة للروضة':''}</option>`).join('')}`}
 function compose(cat,c,d,v=1){d=DESIGNS[d]?d:'adv';const out=[],P=s=>out.push(s),R=(k,i=0)=>rowsOK(c[k],FIELDS[k]&&FIELDS[k].k!=null?FIELDS[k].k:i);
  const goals=R('goals').map(r=>r[0]),ex=R('examples').map(r=>({pic:r[0],txt:r[1]})),vv=n=>((v+n-1)%3)+1;
  P(L.cover(d,c,v));
@@ -164,7 +169,7 @@ function compose(cat,c,d,v=1){d=DESIGNS[d]?d:'adv';const out=[],P=s=>out.push(s)
   case 'intro':if(c.hook)P(L.hook(d,c,v));R('cards').forEach(f=>P(L.flip(d,f)));if(goals.length)P(L.goals(d,goals,vv(1),'ماذا سنتعلّم؟'));break;
   case 'goals':if(goals.length)P(L.goals(d,goals,v));if(goals.length)P(L.goals(d,goals,vv(1)));if(R('steps').length)P(L.steps(d,'خطة الدرس',R('steps').map(r=>r[0])));break;
   case 'concepts':R('points').forEach((p,i)=>P(L.concept(d,p,vv(i))));R('cards').forEach(f=>P(L.flip(d,f)));if(R('summary').length)P(L.list(d,'الخلاصة',R('summary').map(r=>r[0]),'bulb'));break;
-  case 'review':R('questions').forEach(q=>P(L.mcq(d,q)));R('tf').forEach(t=>P(L.tf(d,t)));R('order').forEach(o=>P(L.order(d,o)));break;
+  case 'review':{const ac=R('act');if(c.strategy||ac.length)P(stratSlide(d,c,ac))}R('questions').forEach(q=>P(L.mcq(d,q)));R('tf').forEach(t=>P(L.tf(d,t)));R('order').forEach(o=>P(L.order(d,o)));break;
   case 'assess':{const Q=R('questions'),qb=Q.filter(q=>!LVK(q[5])),lv=Q.filter(q=>LVK(q[5])).sort((a,b)=>LVK(a[5]).localeCompare(LVK(b[5])));qb.forEach(q=>P(L.mcq(d,q)));lv.forEach(q=>P(L.mcq(d,q,'تقويم متمايز · '+q[5])));R('tf').forEach(t=>P(L.tf(d,t)));R('order').forEach(o=>P(L.order(d,o)));R('count').forEach(n=>P(L.count(d,n)));P(c.exit?L.exit(d,c.exit):L.scale(d));break}
   case 'tasks':if(R('tasks').length)P(L.tasks(d,R('tasks').map(r=>r[0]),c.note));if(R('hw',1).length)P(L.levels(d,'واجب متمايز',R('hw',1).map(r=>({lv:r[0],t:r[1]})),'اختاروا واجبكم'));if(R('steps').length)P(L.steps(d,'طريقة التنفيذ',R('steps').map(r=>r[0])));break;
   case 'story':{const pg=R('story');pg.forEach((p,i)=>P(L.story(d,p,i,pg.length)));R('questions').forEach(q=>P(L.mcq(d,q)));if(c.moral)P(L.concept(d,['العبرة',c.moral,'💡'],2));break}
@@ -283,6 +288,7 @@ const designBtns=(cur,attr='data-design')=>`<div class="worldpick">${DK.map(k=>`
 /* ---------- form kit: content forms from field lists ---------- */
 function formHTML(keys,data){return keys.map(k=>{const f=FIELDS[k]||GFIELDS[k];if(!f)return'';const v=data[k];
  if(f.t==='text')return `<label class="lab">${f.l}<input class="in" data-f="${k}" value="${esc(v||'')}"></label>`;
+ if(f.t==='strat'){const st=stratFind(v);return `<label class="lab">${f.l}<select class="in" data-f="${k}" data-strat>${stratOpts(v)}</select></label>${st?`<p class="note stnote">${ic('lightbulb')}${esc(st.d)} ${esc(st.note)}</p>`:''}`}
  if(f.t==='num')return `<label class="lab">${f.l}<input class="in" type="number" min="${f.min||1}" max="${f.max||60}" data-f="${k}" value="${esc(v||f.def||'')}"></label>`;
  if(f.t==='sel')return `<label class="lab">${f.l}<select class="in" data-f="${k}">${f.opt.map(([a,b])=>`<option value="${esc(a)}" ${String(v)===String(a)?'selected':''}>${esc(b)}</option>`).join('')}</select></label>`;
  if(f.t==='pic')return `<div class="lab">${f.l}<div class="row">${picCell(v,`data-f="${k}"`)}</div></div>`;
@@ -295,7 +301,9 @@ function bindForm(box,keys,data,onChange){const fire=()=>{clearTimeout(box._t);b
  const setv=(el,val)=>{const k=el.dataset.f;if(el.dataset.r!==undefined){data[k][+el.dataset.r][+el.dataset.c]=val}else data[k]=val};
  const rer=()=>{box.innerHTML=formHTML(keys,data);icons()};
  box.oninput=e=>{const t=e.target;if(!t.dataset.f)return;setv(t,t.value);fire()};
- box.onchange=e=>{const t=e.target;if(t.tagName==='SELECT'&&t.dataset.f){setv(t,t.value);fire()}};
+ box.onchange=e=>{const t=e.target;if(t.tagName==='SELECT'&&t.dataset.f){const old=t.hasAttribute('data-strat')?stratFind(data[t.dataset.f]):null;setv(t,t.value);
+  if(t.hasAttribute('data-strat')){const st=stratFind(t.value),cur=(data.act||[]).map(r=>String(r[0]||'').trim()).filter(Boolean);if(st&&keys.includes('act')&&(!cur.length||(old&&cur.join('|')===old.steps.join('|')))){data.act=st.steps.map(x=>[x]);if(keys.includes('actTime'))data.actTime=String(st.min)}rer()}
+  fire()}};
  box.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.addrow){const f=FIELDS[b.dataset.addrow]||GFIELDS[b.dataset.addrow];(data[b.dataset.addrow]=data[b.dataset.addrow]||[]).push(f.cols.map(c=>c.opt?c.opt[0]:''));rer();fire()}
   else if(b.dataset.delrow){data[b.dataset.delrow].splice(+b.dataset.r,1);rer();fire()}

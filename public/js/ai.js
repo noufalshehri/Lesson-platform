@@ -55,7 +55,7 @@ const aiTitle=r=>r.module==='lesson'?r.data.content.title:r.data.title||'';
 /* ---------- form ---------- */
 function aiDefForm(m){const f=AI.form||{};const stage=f.stage||((ME.p&&ME.p.stage==='رياض الأطفال')?'رياض الأطفال':'المرحلة الابتدائية');
  return{stage,grade:f.grade||AI_STAGES[stage][0],subject:f.subject||'',semester:f.semester||'',unit:f.unit||'',lesson:f.lesson||'',objectives:f.objectives||'',media:f.media!==false,scope:f.scope||'lesson',lessons:f.lessons||'',difficulty:f.difficulty||'متوسط',style:f.style||'cartoon',lang:f.lang||'ar',source:f.source||'',notes:'',
-  count:(f.counts||{})[m]||{presentation:10,lesson:5,quiz:10,game:10,worksheet:5}[m],acts:f.acts||['mcq','tf','sort','flip','match'],types:f.types||['mcq','tf','fill'],kinds:f.kinds||['mcq','fill','match','short'],gameType:f.gameType||'star',duration:f.duration||45}}
+  count:(f.counts||{})[m]||{presentation:10,lesson:5,quiz:10,game:10,worksheet:5}[m],acts:f.acts||['mcq','tf','sort','flip','match'],types:f.types||['mcq','tf','fill'],kinds:f.kinds||['mcq','fill','match','short'],gameType:f.gameType||'star',duration:f.duration||45,strategy:f.strategy||'auto'}}
 function aiChips(name,list,sel,lockOf){return `<div class="aiChips" role="group">${list.map(([k,l,g])=>{const lk=lockOf&&g&&gameLocked(g);return `<label class="aiChip ${lk?'lk':''}"><input type="checkbox" name="${name}" value="${k}" ${sel.includes(k)&&!lk?'checked':''} ${lk?'disabled':''}><span>${l}${lk?ic('lock'):''}</span></label>`}).join('')}</div>`}
 function aiFormView(){const m=AI.mod,M=AIM[m],f=aiDefForm(m),q=aiLeft(m),ok=AI.st&&AI.st.available&&q.left>0&&q.enabled!==false;
  const cnt={presentation:['عدد الشرائح',6,20],lesson:['عدد أسئلة الاختيار',3,12],quiz:['عدد الأسئلة',3,40],game:['عدد عناصر اللعبة',6,30],worksheet:['عدد العناصر في كل قسم',3,12]}[m];
@@ -76,6 +76,7 @@ function aiFormView(){const m=AI.mod,M=AIM[m],f=aiDefForm(m),q=aiLeft(m),ok=AI.s
  <div class="aiCard"><h3>${ic('sliders-horizontal')}الإعدادات</h3>
   <div class="lab">مستوى الصعوبة<div class="aiSeg" role="radiogroup">${AI_DIFF.map(d=>`<label><input type="radio" name="difficulty" value="${d}" ${d===f.difficulty?'checked':''}><span>${d}</span></label>`).join('')}</div></div>
   <div class="aiG2">${cnt?`<label class="lab">${cnt[0]}<input class="in" type="number" name="count" min="${cnt[1]}" max="${cnt[2]}" value="${f.count}"></label>`:''}
+  ${['presentation','lesson','prep'].includes(m)?`<label class="lab">استراتيجية التدريس<select class="in" name="strategy"><option value="auto">يختارها المساعد حسب الدرس والمرحلة</option>${STRATEGIES.map(s=>`<option value="${esc(s.id)}" ${f.strategy===s.id?'selected':''}>${esc(s.n)} · ${esc(s.g)}${s.kg?' · للروضة':''}</option>`).join('')}</select></label>`:''}
   ${m==='prep'||m==='lesson'?`<label class="lab">زمن الحصة<select class="in" name="duration">${[35,40,45,90].map(x=>`<option value="${x}" ${+f.duration===x?'selected':''}>${ar(x)} دقيقة</option>`).join('')}</select></label>`:''}
   <label class="lab">لغة المحتوى<select class="in" name="lang"><option value="ar" ${f.lang==='ar'?'selected':''}>العربية</option><option value="en" ${f.lang==='en'?'selected':''}>الإنجليزية (لمادة اللغة الإنجليزية)</option></select></label></div>
   ${styled?`<div class="lab">الطابع البصري<div class="aiStyles">${AI_STYLES.map(([k,l,d])=>`<label class="aiSty"><input type="radio" name="style" value="${k}" ${k===f.style?'checked':''}><span class="stage pv">${noBtn(slideHTML(k==='free'?{d,th:FT_SAMPLE,els:[EL('box',{x:22,y:24,w:56,h:52,s:'soft',c:'#ffffff'}),T('تصميم يبتكره المساعد',{s:'title',x:24,y:40,w:52,fs:7,al:'center',c:FT_SAMPLE.accent})]}:{d,els:[]}))}</span><b>${l}</b></label>`).join('')}</div></div>`:''}
@@ -90,9 +91,9 @@ function aiFormView(){const m=AI.mod,M=AIM[m],f=aiDefForm(m),q=aiLeft(m),ok=AI.s
 function aiReadForm(){const fm=$('#aiForm'),fd=new FormData(fm),g=k=>String(fd.get(k)||'').trim(),m=AI.mod;
  const inp={media:m!=='prep'&&fd.get('media')==='1',stage:g('stage'),grade:g('grade'),subject:g('subject'),semester:g('semester'),unit:g('unit'),lesson:g('lesson'),scope:['quiz','worksheet','game'].includes(m)?(g('scope')||'lesson'):'lesson',lessons:g('lessons').split('\n').map(x=>x.trim()).filter(x=>x.length>1).slice(0,12),objectives:g('objectives'),difficulty:g('difficulty')||'متوسط',style:g('style')||'cartoon',lang:g('lang')||'ar',source:g('source'),notes:g('notes')};
  if(fd.get('count')!=null)inp.count=+en(g('count'))||undefined;if(fd.get('duration')!=null)inp.duration=+g('duration');
- if(m==='presentation')inp.acts=fd.getAll('acts');if(m==='quiz')inp.types=fd.getAll('types');if(m==='worksheet')inp.kinds=fd.getAll('kinds');if(m==='game')inp.gameType=g('gameType')||'star';
+ if(m==='presentation')inp.acts=fd.getAll('acts');if(m==='quiz')inp.types=fd.getAll('types');if(m==='worksheet')inp.kinds=fd.getAll('kinds');if(m==='game')inp.gameType=g('gameType')||'star';if(fd.get('strategy')!=null)inp.strategy=g('strategy')||'auto';
  const F=AI.form||{};Object.assign(F,{media:m==='prep'?F.media:inp.media,stage:inp.stage,grade:inp.grade,subject:inp.subject,semester:inp.semester,unit:inp.unit,lesson:inp.lesson,scope:inp.scope,lessons:g('lessons'),objectives:inp.objectives,difficulty:inp.difficulty,style:inp.style,lang:inp.lang,source:inp.source});
- F.counts={...(F.counts||{}),[m]:inp.count};if(inp.acts)F.acts=inp.acts;if(inp.types)F.types=inp.types;if(inp.kinds)F.kinds=inp.kinds;if(inp.gameType)F.gameType=inp.gameType;if(inp.duration)F.duration=inp.duration;AI.form=F;aiStore('form',F);return inp}
+ F.counts={...(F.counts||{}),[m]:inp.count};if(inp.acts)F.acts=inp.acts;if(inp.types)F.types=inp.types;if(inp.kinds)F.kinds=inp.kinds;if(inp.gameType)F.gameType=inp.gameType;if(inp.duration)F.duration=inp.duration;if(inp.strategy)F.strategy=inp.strategy;AI.form=F;aiStore('form',F);return inp}
 
 /* ---------- generation ---------- */
 const AI_STEPS=['نقرأ بيانات درسك','نكتب المحتوى التعليمي','نتحقق من الإجابات والصيغة','نجهّز الشرائح والأنشطة'];
@@ -332,7 +333,7 @@ async function aiClick(e){const b=e.target.closest('button,[data-aimod]');if(!b)
  if(b.hasAttribute('data-aipprint'))return printHTML('تحضير درس: '+r.data.title,`<div class="wsP pp pr">${aiPrepBody(r)}</div>`);
  if(d.aistdel!=null){if(r.data.stages.length<2)return;r.data.stages.splice(+d.aistdel,1);aiDirty();return aiRender()}
  if(b.hasAttribute('data-aistadd')){r.data.stages.push({name:'مرحلة',minutes:5,teacher:'',students:''});aiDirty();return aiRender()}
- if(b.hasAttribute('data-ai2lesson')){AI.mod='lesson';AI.form={...(AI.form||{}),...r.input,objectives:r.data.objectives.join('\n')};AI.view='form';return aiRender()}
+ if(b.hasAttribute('data-ai2lesson')){AI.mod='lesson';const st0=stratFind((r.data.strategies||[])[0]);AI.form={...(AI.form||{}),...r.input,objectives:r.data.objectives.join('\n'),strategy:st0?st0.id:(r.input.strategy||'auto')};AI.view='form';return aiRender()}
  return pageClick(e)}
 function aiEditVal(t){let v=t.value;if(t.dataset.t==='lines')v=v.split('\n').map(x=>x.trim()).filter(Boolean);else if(t.dataset.t==='num')v=num(v);else if(t.dataset.t==='bool')v=v==='1';return v}
 function aiInput(e){const t=e.target;if(t.dataset.aie&&AI.res){if(t.dataset.t==='lines')return;aiSet(AI.res.data,t.dataset.aie,aiEditVal(t));aiDirty();return}return pageInput(e)}
