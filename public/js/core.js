@@ -99,7 +99,7 @@ const PLAN_DEF=[
  {id:'school',name:'المدارس والمؤسسات',m:null,s:null,y:null,from:1500,desc:'حسابات متعددة وإدارة المعلمات',feat:['كل ما في الاحترافية','حسابات متعددة للمعلمات','إدارة الفصول والمعلمات','تقارير للإدارة المدرسية','تدريب ودعم مخصص'],lim:{tpl:99,games:99,lessons:9999,saves:9999,classes:99,export:1,upload:1}}
 ];
 let PLANS=clone(PLAN_DEF);
-const ME={p:null,reg:null,lessons:[],games:[],classes:[],ready:false,custom:[],hidden:[],news:null};
+const ME={p:null,reg:null,lessons:[],games:[],classes:[],evid:[],ready:false,custom:[],hidden:[],news:null};
 const planActive=pl=>pl&&pl.id&&(pl.id==='free'||String(pl.until||'')>=today());
 function curPlan(){if(ME.reg&&ME.reg.blocked)return PLANS[0];if(S.mode==='api'){const r=ME.reg||{},id=r.planOverride||(r.plan&&r.plan!=='free'&&String(r.until||'')>=today()?r.plan:'free');return PLANS.find(p=>p.id===id)||PLANS[0]}const o=ME.reg&&ME.reg.planOverride;const id=o||(ME.p&&planActive(ME.p.plan)?ME.p.plan.id:'free');return PLANS.find(p=>p.id===id)||PLANS[0]}
 const lim=k=>{const v=curPlan().lim[k];return v==null?0:v};
@@ -109,7 +109,7 @@ async function loadMe(){await S.ready;
  const [all,reg,plans,cat,hid,news]=await Promise.all([S.signedIn?S.list(`data/users/${S.uid}`):Promise.resolve([]),S.remote&&S.signedIn?S.get(`teachers/${S.uid}`):Promise.resolve(null),S.get('config/plans'),S.list('catalog'),S.get('config/catalog'),S.get('config/news')]);
  ME.p=all.find(d=>d._id==='profile')||null;ME.reg=reg;
  const by=(p)=>all.filter(d=>d._id.startsWith(p)).sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||'')));
- ME.lessons=by('L_');ME.games=by('G_');ME.classes=by('K_').sort((a,b)=>String(a.created||'').localeCompare(String(b.created||'')));
+ ME.lessons=by('L_');ME.games=by('G_');ME.evid=by('E_');ME.classes=by('K_').sort((a,b)=>String(a.created||'').localeCompare(String(b.created||'')));
  if(plans&&Array.isArray(plans.plans))PLANS=PLAN_DEF.map(d=>{const o=plans.plans.find(x=>x.id===d.id)||{};return{...d,...o,lim:{...d.lim,...(o.lim||{})}}});
  ME.custom=cat;ME.hidden=(hid&&hid.hidden)||[];ME.news=news&&news.text?news:null;ME.ready=true}
 async function saveProfile(){ME.p.updated=new Date().toISOString();await S.set(S.up('profile'),ME.p);await regTeacher()}
