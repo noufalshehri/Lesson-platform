@@ -232,3 +232,17 @@ test('free design: theme, layouts and visual slides are normalized safely', asyn
   const p = M.buildPrompt('presentation', inp.value || inp);
   assert.match(p.user, /layout/); assert.match(p.user, /theme/);
 });
+
+test('plans: semester billing at the listed price, paid plans get a larger AI quota', async () => {
+  const { call } = setup({ DEMO_PAYMENTS: 'true' }); await signup(call, 'teacher', 'plan1@school.sa');
+  const free = await call('GET', '/ai/status', undefined, 'teacher', mockFetch());
+  assert.equal(free.body.modules.presentation.limit, 2, 'free plan keeps the base quota');
+  assert.equal((await call('POST', '/billing/demo', { plan: 'pro', cycle: 'x' })).status, 400, 'unknown cycle refused');
+  const r = await call('POST', '/billing/demo', { plan: 'pro', cycle: 's' });
+  assert.equal(r.status, 200); assert.equal(r.body.payments[0].amount, 79, 'no VAT added on top'); assert.equal(r.body.payments[0].vat, 0);
+  const days = Math.round((Date.parse(r.body.until) - Date.parse(new Date().toISOString().slice(0, 10))) / 864e5);
+  assert.ok(days >= 119 && days <= 121, 'semester lasts about 120 days');
+  assert.equal((await call('POST', '/billing/demo', { plan: 'pro', cycle: 'y' })).body.payments[0].amount, 179);
+  const pro = await call('GET', '/ai/status', undefined, 'teacher', mockFetch());
+  assert.equal(pro.body.modules.presentation.limit, 6, 'pro plan triples the quota');
+});

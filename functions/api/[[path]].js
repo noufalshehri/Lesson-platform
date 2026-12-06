@@ -25,7 +25,9 @@ const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(dat
 const err = (code, status) => json({ error: code }, status);
 const SEG = /^[\w.\-~:@+]{1,200}$/;
 const PROTECTED = ['plan', 'until', 'planOverride', 'blocked', 'payments', 'auto', 'cycle'];
-const PLAN_PRICES = { basic: { m: 15, y: 99 }, pro: { m: 25, y: 199 } };
+// Displayed prices are the final amount the teacher pays (no VAT added on top).
+const PLAN_PRICES = { basic: { m: 15, s: 49, y: 99 }, pro: { m: 25, s: 79, y: 179 } };
+const CYCLE_DAYS = { m: 30, s: 120, y: 365 };
 const MAX_DOC = 1_000_000;
 
 export async function onRequest(ctx) {
@@ -80,13 +82,13 @@ export async function onRequest(ctx) {
       if (!me) return err('auth', 401);
       if (String(env.DEMO_PAYMENTS) !== 'true') return err('payments_off', 403);
       const { plan, cycle } = await request.json().catch(() => ({}));
-      if (!PLAN_PRICES[plan] || !['m', 'y'].includes(cycle)) return err('bad_plan', 400);
+      if (!PLAN_PRICES[plan] || !CYCLE_DAYS[cycle]) return err('bad_plan', 400);
       const p = 'teachers/' + me.id, segs = p.split('/');
       const old = await env.DB.prepare('SELECT data FROM docs WHERE path=?').bind(p).first();
       const reg = old ? JSON.parse(old.data) : { joined: today() };
-      const base = PLAN_PRICES[plan][cycle], vat = Math.round(base * 15) / 100;
-      reg.plan = plan; reg.cycle = cycle; reg.auto = true; reg.until = addDays(cycle === 'y' ? 365 : 30);
-      reg.payments = [{ id: 'INV-' + Date.now().toString(36).toUpperCase(), date: today(), plan, cycle, amount: Math.round((base + vat) * 100) / 100, vat, status: 'تجريبي' }, ...(reg.payments || [])].slice(0, 50);
+      const base = PLAN_PRICES[plan][cycle], vat = 0;
+      reg.plan = plan; reg.cycle = cycle; reg.auto = true; reg.until = addDays(CYCLE_DAYS[cycle]);
+      reg.payments = [{ id: 'INV-' + Date.now().toString(36).toUpperCase(), date: today(), plan, cycle, amount: base, vat, status: 'تجريبي' }, ...(reg.payments || [])].slice(0, 50);
       await putDoc(env, p, segs, reg);
       return json(reg);
     }
