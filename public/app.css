@@ -1061,4 +1061,6 @@ select option{color:#111;background:#fff}
 .evCard,.evCard *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #prt .evPrt{width:100%}#prt .evPrt .evCard{border:0}
 .evBusy{display:grid;place-items:center;font-size:12px;color:var(--mut,#64748b);background:linear-gradient(90deg,#f1f5f9,#e2e8f0,#f1f5f9);background-size:200% 100%;animation:evSh 1.2s linear infinite}@keyframes evSh{to{background-position:-200% 0}}
+/* 3D companions */
+.c3d image{filter:saturate(1.05)}.c3d .tw{transform-box:fill-box;transform-origin:center;animation:twk 2.4s ease-in-out infinite}@keyframes twk{0%,100%{opacity:.35;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}@media (prefers-reduced-motion:reduce){.c3d .tw{animation:none}}
 .evFail{grid-column:1/-1;margin:0}
