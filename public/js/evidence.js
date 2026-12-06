@@ -43,16 +43,23 @@ async function evAdd(pre){if(!await ensureMe())return;
   <label class="lab">التاريخ<input class="in" type="date" name="d" value="${esc(dr.d)}"></label>
   <div class="lab">الصور المرفقة<div class="evMed" id="evMed"></div></div>
   </form><div class="evPrevW"><span class="note">معاينة البطاقة</span><div class="evPrev" id="evPrev"></div></div></div>
-  <div class="acts"><button class="btn pri" data-evpng>${ic('image-down')}نزّلي البطاقة صورة</button><button class="btn sec" data-evpdf>${ic('printer')}اطبعي / احفظي PDF</button></div>`,{wide:true,focus:false,onClose:()=>{EV.dlg=null;EV.dr=null}});
+  <div class="acts"><button class="btn pri" data-evpng>${ic('image-down')}نزّلي البطاقة صورة</button><button class="btn sec" data-evpdf>${ic('printer')}اطبعي / احفظي PDF</button><button class="btn sec" data-close>إغلاق</button></div>`,{wide:true,focus:false,onClose:()=>{EV.dlg=null;EV.dr=null}});
  EV.dlg=d;const f=$('[data-evform]',d);
  const sync=()=>{const F=new FormData(f);Object.assign(dr,{std:+F.get('std')||0,title:String(F.get('title')||'').trim(),text:String(F.get('text')||'').trim(),d:String(F.get('d')||isoDay())});evPrev()};
- f.addEventListener('input',sync);f.addEventListener('change',sync);f.addEventListener('submit',e=>e.preventDefault());evMed();if(pre.shot)evShot(pre.shot,dr)}
+ d.addEventListener('keydown',e=>{if(e.key==='Escape')closeDialog(d)});f.addEventListener('input',sync);f.addEventListener('change',sync);f.addEventListener('submit',e=>e.preventDefault());evMed();if(pre.shot)evShot(pre.shot,dr)}
 /* a picture of what she is looking at (the game, the class report, the motivation board…), taken for her */
-async function evShot(sel,dr){let url=null;try{const el=$(sel);if(el&&await evLib()){await document.fonts.ready;const r=el.getBoundingClientRect(),w=Math.min(Math.max(r.width,320),1400),h=Math.min(Math.max(el.scrollHeight,r.height,200),Math.round(w*1.1));
- url=await htmlToImage.toJpeg(el,{quality:.85,pixelRatio:Math.min(1.5,1400/w),width:w,height:h,canvasWidth:w,canvasHeight:h,backgroundColor:'#ffffff',cacheBust:true,filter:n=>!(n.classList&&(n.classList.contains('dlg')||n.id==='toast'))});if(url&&url.length<3000)url=null}}catch(e){console.warn('evidence screenshot failed',e)}
- if(EV.dr!==dr)return;dr.busyShot=false;if(url&&dr.imgs.length+dr.slides.length<EV_MAX_IMG)dr.imgs.unshift(url);evMed()}
+async function evShot(sel,dr){let url=null;
+ try{await new Promise(r=>setTimeout(r,350));const el=$(sel);if(el&&EV.dr===dr&&await evLib()){
+  const r=el.getBoundingClientRect(),w=Math.round(Math.min(Math.max(r.width,320),1400)),h=Math.round(Math.min(Math.max(el.scrollHeight,r.height,200),w*1.1)),top=r.top,bot=r.top+h;
+  /* only what lands inside the picture is copied: big pages stay light and the page keeps responding */
+  const keep=n=>{if(!(n instanceof Element))return true;if(n.classList.contains('dlg')||n.id==='toast'||/^(VIDEO|IFRAME|AUDIO|SCRIPT)$/.test(n.tagName))return false;const b=n.getBoundingClientRect();return!(b.width||b.height)||(b.bottom>=top-2&&b.top<=bot+2)};
+  if([...el.querySelectorAll('*')].filter(keep).length<=2500)
+   url=await evTimeout(htmlToImage.toJpeg(el,{quality:.85,pixelRatio:Math.min(1.5,1400/w),width:w,height:h,canvasWidth:w,canvasHeight:h,backgroundColor:'#ffffff',skipFonts:true,imagePlaceholder:'data:image/gif;base64,R0lGODlhAQABAAAAACw=',filter:keep}),9000);
+  if(url&&url.length<3000)url=null}}catch(e){console.warn('evidence screenshot failed',e)}
+ if(EV.dr!==dr)return;dr.busyShot=false;if(url&&dr.imgs.length+dr.slides.length<EV_MAX_IMG)dr.imgs.unshift(url);else if(!url)dr.shotFail=true;evMed()}
+const evTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
 function evMed(){const d=EV.dlg,dr=EV.dr;if(!d||!dr)return;
- $('#evMed',d).innerHTML=`<div class="evMg">${dr.slides.map((sl,i)=>`<figure class="evTh"><div class="stage evStg">${slideHTML(sl,{mode:'view'})}</div><button type="button" class="ib" data-evrm="s${i}" aria-label="إزالة الشريحة">${ic('x')}</button><figcaption>من العرض</figcaption></figure>`).join('')}${dr.busyShot?`<figure class="evTh evBusy"><span>جارٍ التقاط صورة…</span></figure>`:''}${dr.imgs.map((s,i)=>`<figure class="evTh"><img src="${esc(s)}" alt="صورة ${ar(i+1)}"><button type="button" class="ib" data-evrm="${i}" aria-label="إزالة الصورة">${ic('x')}</button></figure>`).join('')}
+ $('#evMed',d).innerHTML=`<div class="evMg">${dr.slides.map((sl,i)=>`<figure class="evTh"><div class="stage evStg">${slideHTML(sl,{mode:'view'})}</div><button type="button" class="ib" data-evrm="s${i}" aria-label="إزالة الشريحة">${ic('x')}</button><figcaption>من العرض</figcaption></figure>`).join('')}${dr.busyShot?`<figure class="evTh evBusy"><span>جارٍ التقاط صورة…</span></figure>`:''}${dr.shotFail&&!dr.imgs.length?`<p class="note evFail">تعذّر التقاط صورة تلقائية لهذه الصفحة، أضيفي لقطة شاشة من جهازك.</p>`:''}${dr.imgs.map((s,i)=>`<figure class="evTh"><img src="${esc(s)}" alt="صورة ${ar(i+1)}"><button type="button" class="ib" data-evrm="${i}" aria-label="إزالة الصورة">${ic('x')}</button></figure>`).join('')}
  ${dr.imgs.length+dr.slides.length<EV_MAX_IMG?`<button type="button" class="evAddI" data-evimg>${ic('image-plus')}<span>أضيفي صورة</span><small>من الحصة أو لقطة شاشة</small></button>`:''}</div>`;icons();evFit(d);evPrev()}
 function evPrev(){const d=EV.dlg,dr=EV.dr;if(!d||!dr)return;const p=$('#evPrev',d);p.innerHTML=evCardHTML(dr);evFit(p)}
 function evFit(root){$$('.evStg',root).forEach(s=>{try{fitSlides(s)}catch(e){}})}
@@ -64,7 +71,7 @@ async function evPng(){const dr=EV.dr;if(!dr||EV.busy)return;if(!dr.title)return
  try{if(!await evLib())return toast('تعذّر تحميل أداة الحفظ، تأكدي من الاتصال وحاولي مرة أخرى');
   host.innerHTML=evCardHTML(dr);document.body.appendChild(host);await document.fonts.ready;
   await Promise.all([...host.querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):0));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));evFit(host);
-  const blob=await htmlToImage.toBlob(host.firstElementChild,{pixelRatio:1.5,cacheBust:true,backgroundColor:'#ffffff'}),fn=evName()+'.png';
+  const blob=await evTimeout(htmlToImage.toBlob(host.firstElementChild,{pixelRatio:1.5,backgroundColor:'#ffffff',imagePlaceholder:'data:image/gif;base64,R0lGODlhAQABAAAAACw='}),25000),fn=evName()+'.png';
   if(S.dl){try{await S.dl.save({filename:fn,data:blob});toast('حُفظت بطاقة الشاهد')}catch(e){if(e&&e.code!=='declined')toast('تعذّر حفظ الملف هنا')}}
   else{const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=fn;a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);toast('نُزّلت بطاقة الشاهد')}
  }catch(e){console.error('evidence card export failed',e);toast('تعذّر حفظ البطاقة صورة، جرّبي الطباعة / PDF')}finally{host.remove();EV.busy=false}}

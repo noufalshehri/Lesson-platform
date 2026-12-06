@@ -1061,3 +1061,4 @@ select option{color:#111;background:#fff}
 .evCard,.evCard *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #prt .evPrt{width:100%}#prt .evPrt .evCard{border:0}
 .evBusy{display:grid;place-items:center;font-size:12px;color:var(--mut,#64748b);background:linear-gradient(90deg,#f1f5f9,#e2e8f0,#f1f5f9);background-size:200% 100%;animation:evSh 1.2s linear infinite}@keyframes evSh{to{background-position:-200% 0}}
+.evFail{grid-column:1/-1;margin:0}
