@@ -1031,3 +1031,10 @@ select option{color:#111;background:#fff}
 
 .stch{display:flex;gap:1cqmin;flex-wrap:wrap;margin:.6cqmin 0}.stch span{background:rgba(0,0,0,.07);border-radius:99px;padding:.4cqmin 1.6cqmin;font-size:2.4cqmin;font-weight:700}
 .stnote{display:flex;gap:6px;align-items:flex-start;margin:-4px 0 10px}.stnote svg{flex:none;width:16px;height:16px;margin-top:2px}
+
+.stBadge{position:absolute;top:1.6%;left:1.4%;z-index:39;display:flex;align-items:center;gap:.8cqmin;max-width:42%;padding:.7cqmin 1.6cqmin;border-radius:99px;background:rgba(255,255,255,.94);box-shadow:0 .3cqmin 1.2cqmin rgba(0,0,0,.14);color:#1f2937;font:600 2.5cqmin/1.2 var(--f);direction:rtl;pointer-events:none;white-space:nowrap;overflow:hidden}
+.stBadge svg{width:3.2cqmin;height:3.2cqmin;flex:none;color:var(--wc,#ea580c)}
+.stBadge b{font-weight:800;overflow:hidden;text-overflow:ellipsis}
+.sl.fitting *{animation:none!important;transition:none!important}
+.wword.xl1{font-size:6.2cqmin}.wword.xl2{font-size:4.4cqmin}
+.kb.xl1{font-size:4.6cqmin}

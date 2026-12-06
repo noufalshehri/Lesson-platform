@@ -26,7 +26,8 @@ function slideHTML(s,ctx={}){ctx={mode:'view',...ctx};s=s||{els:[]};const d=DESI
  const th=s.th&&typeof themeSVG==='function'?thSafe(s.th):null;
  const g=th?themeSVG(th):s.bg!=null&&GRADS[s.bg]!=null?`<div class="bgc" style="background:${GRADS[s.bg]}"></div>`:scene(d);
  const dust=ctx.d3?`<div class="dust" aria-hidden="true">${Array.from({length:9},(_,k)=>`<i style="left:${(k*37+11)%92+4}%;top:${(k*53+7)%80+6}%;--z:${4+(k*7)%22}cqmin;animation-delay:-${k*.7}s"></i>`).join('')}</div>`:'';
- return `<div class="sl d-${d} ${th?'thm':''} ${ctx.mode==='play'&&s.tr&&!ctx.d3?'tr-'+esc(s.tr):''} ${ctx.cls||''}" style="${th?`--wc:${th.accent};--wc2:${th.card};--wc3:${th.accent2};--ink:${th.ink}`:`--wc:${D.c};--wc2:${D.c2};--wc3:${D.c3}`}">${g}${dust}${(s.els||[]).map((e,i)=>elHTML(e,d,ctx,i)).join('')}${slideBrand()}</div>`}
+ return `<div class="sl d-${d} ${th?'thm':''} ${ctx.mode==='play'&&s.tr&&!ctx.d3?'tr-'+esc(s.tr):''} ${ctx.cls||''}" style="${th?`--wc:${th.accent};--wc2:${th.card};--wc3:${th.accent2};--ink:${th.ink}`:`--wc:${D.c};--wc2:${D.c2};--wc3:${D.c3}`}">${g}${dust}${(s.els||[]).map((e,i)=>elHTML(e,d,ctx,i)).join('')}${s.st?stBadge(s.st):''}${slideBrand()}</div>`}
+const stBadge=n=>`<div class="stBadge"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg><span>الاستراتيجية:</span><b>${esc(n)}</b></div>`;
 const noBtn=h=>h.replace(/<button\b/g,'<span').replace(/<\/button>/g,'</span>');
 const thumb=s=>`<div class="stage pv">${noBtn(slideHTML(s))}</div>`;
 
@@ -39,7 +40,7 @@ function widget(e,d,ctx){const w=e.data||{},done=!!(ctx.done&&ctx.done.has(e.id)
    return `<div class="wg wg-mcq"><div class="qrow">${w.pic&&!w.n?`<div class="mpic">${picHTML(w.pic)}</div>`:''}<h3 class="kq">${esc(w.q)}</h3>${play?`<button class="spk" data-speak="${esc(w.q)}" aria-label="استمعوا للسؤال">${ICO_SPK}</button>`:''}</div>${cnt}<div class="opts ${w.big?'big':''}">${opts}</div></div>`}
   case 'order':{const Ls=letters(w.word),word=Ls.join(''),ok=w.mix&&w.mix.length===Ls.length&&[...w.mix].sort().join()===[...Ls].sort().join();let mix=ok?w.mix:shuffle(Ls),k=0;while(!ok&&Ls.length>1&&mix.join('')===word&&k++<10)mix=shuffle(Ls);
    return `<div class="wg ord ${done?'won':''}" data-wid="${wid}" data-w="${esc(word)}">${w.pic?`<div class="mpic">${picHTML(w.pic)}</div>`:''}<div class="slots">${Ls.map(c=>`<span class="slot ${done?'f':''}">${done?esc(c):''}</span>`).join('')}</div><div class="tiles">${mix.map(c=>`<button class="tile ${done?'u':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div><p class="ordw">${done?esc(word):''}</p></div>`}
-  case 'flip':return `<div class="wg"><button class="flip" aria-label="اقلبوا البطاقة"><div class="fi"><div class="ff"><div class="spot"><span>${picHTML(w.pic)}</span></div><p class="wword">${esc(w.word)}</p></div><div class="fb"><p class="kb">${esc(w.info)}</p><p class="hint">${esc(w.word)}</p></div></div></button><p class="hint">اضغطوا على البطاقة لقلبها</p></div>`;
+  case 'flip':return `<div class="wg"><button class="flip" aria-label="اقلبوا البطاقة"><div class="fi"><div class="ff"><div class="spot"><span>${picHTML(w.pic)}</span></div><p class="wword${String(w.word||'').length>22?' xl2':String(w.word||'').length>12?' xl1':''}">${esc(w.word)}</p></div><div class="fb"><p class="kb${String(w.info||'').length>110?' xl1':''}">${esc(w.info)}</p><p class="hint">${esc(w.word)}</p></div></div></button><p class="hint">اضغطوا على البطاقة لقلبها</p></div>`;
   case 'list':return `<ul class="wg wl">${(w.items||[]).map(t=>`<li><span class="li-ic">${STK[w.ico||'star']||STK.star}</span><span>${esc(t)}</span></li>`).join('')}</ul>`;
   case 'goals':return `<ul class="wg gl">${(w.items||[]).map(t=>`<li><button class="gchk" aria-label="تحقق الهدف">${ICO.ok}</button><span>${esc(t)}</span></li>`).join('')}</ul>`;
   case 'tasks':return `<ul class="wg gl tk">${(w.items||[]).map(t=>`<li><button class="gchk" aria-label="أنجزت المهمة">${ICO.ok}</button><span>${esc(t)}</span></li>`).join('')}</ul>`;
@@ -138,30 +139,37 @@ const LVK=v=>v==='أنطلق'?'a':v==='أتقدّم'?'b':v==='أتميّز'?'c':
 const NT=(s,n)=>{s.n=n;return s};
 /* full lesson following the lesson-plan stages, with teacher notes on every slide */
 function fullLesson(d,c,v,P,R,goals,ex,vv,full){const Q=R('questions'),form=Q.filter(q=>!LVK(q[5])),lvQ=Q.filter(q=>LVK(q[5])).sort((a,b)=>LVK(a[5]).localeCompare(LVK(b[5]))),pts=R('points'),diff=R('diff',1),hw=R('hw',1),sum=R('summary');let n=0;
- if(c.hook)P(NT(L.hook(d,c,1),'التهيئة (دقيقتان): اطرحي السؤال، واستمعي لإجابات ثلاثة طلاب دون تصحيح، ثم اربطي إجاباتهم بموضوع الدرس.'));
- R('pre').forEach(q=>P(NT(L.mcq(d,q,'تقويم قبلي: ماذا أعرف؟','ماذا تعرفون؟'),'التقويم القبلي: لا تُحتسب الإجابة. لاحظي من يعرف المفهوم ومن يحتاج دعمًا لتوزّعي الأنشطة المتمايزة لاحقًا.')));
+ if(c.hook)P(NT(L.hook(d,c,1),'التهيئة (دقيقتان) بـ«فكّر · زاوج · شارك»: اطرحي السؤال، وأعطي دقيقة تفكير صامت ثم نقاشًا مع الزميل، واستمعي لثلاثة ثنائيات دون تصحيح، ثم اربطي إجاباتهم بموضوع الدرس.'));
+ R('pre').forEach(q=>P(NT(L.mcq(d,q,'تقويم قبلي: ماذا أعرف؟','ماذا تعرفون؟'),'التقويم القبلي بـ«السبورات الصغيرة»: يكتب كل طالب إجابته أو يرسمها ويرفعها. لا تُحتسب الإجابة. لاحظي من يعرف المفهوم ومن يحتاج دعمًا لتوزّعي الأنشطة المتمايزة لاحقًا.')));
  if(goals.length)P(NT(L.goals(d,goals,v),'اقرئي الأهداف بصوت واضح، واطلبي من الطلاب ترديدها. سنعود إليها في الغلق لنتحقق منها.'));
- const fq=form.slice();pts.forEach((p,i)=>{P(NT(L.concept(d,p,vv(i)),'العرض: اشرحي المفهوم بمثال من حياة الطلاب، واطلبي من طالب أن يعيده بأسلوبه.'));const q=fq.shift();if(q)P(NT(L.mcq(d,q,'تحقّق من فهمك','من يعرف الجواب؟'),'تقويم بنائي: استخدمي الرؤوس المرقّمة أو بطاقات الإجابة ليجيب الجميع، وأعيدي الشرح إن أخطأ أكثر من ثلث الصف.'))});
+ const fq=form.slice();pts.forEach((p,i)=>{P(NT(L.concept(d,p,vv(i)),'العرض: اشرحي المفهوم بمثال من حياة الطلاب، واطلبي من طالب أن يعيده بأسلوبه.'));const q=fq.shift();if(q)P(NT(L.mcq(d,q,'تحقّق من فهمك','من يعرف الجواب؟'),'تقويم بنائي بـ«أعواد المثلجات»: اطرحي السؤال على الجميع ثم اسحبي عودًا ليجيب صاحبه، واطلبي من البقية رفع الإبهام إن وافقوا. أعيدي الشرح إن أخطأ أكثر من ثلث الصف.'))});
  if(ex.length)P(NT(L.cards(d,ex,'أمثلة'),'اعرضي الأمثلة واطلبي من الطلاب مثالًا إضافيًا من عندهم.'));
- const md=R('model');if(md.length)P(NT(L.model(d,md.map(r=>r[0])),'النمذجة (أنا أعمل ← نعمل معًا ← أنت تعمل): نفّذي الخطوات أمامهم بصوت مسموع، ثم كرّريها معهم، ثم اطلبي من طالب تنفيذها وحده.'));
- const ms=R('mistakes');if(ms.length)P(NT(L.mistakes(d,ms),'اسألي: لماذا نقع في هذا الخطأ؟ ثم اطلبي تصحيحه من طالب.'));
+ const md=R('model');if(md.length)P(NT(L.model(d,md.map(r=>r[0])),'النمذجة بـ«العرض العملي» (أنا أعمل ← نعمل معًا ← أنت تعمل): نفّذي الخطوات أمامهم بصوت مسموع، ثم كرّريها معهم، ثم اطلبي من طالب تنفيذها وحده.'));
+ const ms=R('mistakes');if(ms.length)P(NT(L.mistakes(d,ms),'بـ«فكّر · زاوج · شارك»: يفكّر كل طالب: لماذا نقع في هذا الخطأ؟ ثم يناقش زميله، ويصحّحه ثنائي أمام الصف.'));
  R('cards').forEach(f=>P(NT(L.flip(d,f),'اطلبي التوقع قبل قلب البطاقة.')));
  const ac=R('act');if(c.strategy||ac.length)P(stratSlide(d,c,ac));
- {const so=R('sort');if(so.length>=2)P(NT(L.sort(d,so),'تدريب تفاعلي: يأتي طالب ويسحب بطاقة إلى مجموعتها، ويسأل الصف: هل توافقون؟ زر «إظهار الإجابة» يرتّب الكل.'))}
- R('order').forEach(o=>P(NT(L.order(d,o),'تدريب موجّه: يأتي طالب إلى السبورة ويرتّب، والبقية يتحققون.')));R('count').forEach(x=>P(NT(L.count(d,x),'تدريب موجّه: العدّ بصوت مسموع جماعيًا.')));
- fq.forEach(q=>P(NT(L.mcq(d,q,'تحقّق من فهمك'),'تقويم بنائي.')));
+ {const so=R('sort');if(so.length>=2)P(NT(L.sort(d,so),'تدريب تفاعلي بـ«أعواد المثلجات»: اسحبي عودًا ليأتي صاحبه ويسحب بطاقة إلى مجموعتها، ويسأل الصف: هل توافقون؟ زر «إظهار الإجابة» يرتّب الكل.'))}
+ R('order').forEach(o=>P(NT(L.order(d,o),'تدريب موجّه بـ«أعواد المثلجات»: يأتي صاحب العود إلى السبورة ويرتّب، والبقية يتحققون.')));R('count').forEach(x=>P(NT(L.count(d,x),'تدريب موجّه بـ«أعواد المثلجات»: يعدّ صاحب العود بصوت مسموع والصف يعدّ معه.')));
+ fq.forEach(q=>P(NT(L.mcq(d,q,'تحقّق من فهمك'),'تقويم بنائي بـ«أعواد المثلجات»: اطرحي السؤال ثم اسحبي عودًا ليجيب صاحبه.')));
  if(sum.length)P(NT(L.list(d,'تذكّروا',sum.map(r=>r[0]),'check'),'الغلق: اطلبي من الطلاب إكمال الجمل قبل عرضها، ثم ارجعي إلى الأهداف.'));
  if(diff.length)P(NT(L.levels(d,'أنشطة متمايزة',diff.map(r=>({lv:r[0],t:r[1]}))),'التعليم المتمايز: وجّهي كل طالب للمستوى المناسب حسب التقويم القبلي والبنائي، واسمحي بالانتقال للمستوى الأعلى عند الإنجاز. أنطلق = دعم، أتقدّم = المستوى الأساسي، أتميّز = إثراء.'));
- lvQ.forEach(q=>P(NT(L.mcq(d,q,'تقويم متمايز · '+q[5],{أنطلق:'سؤال الانطلاق',أتقدّم:'سؤال التقدّم',أتميّز:'تحدّي التميّز'}[q[5]]),`تقويم ختامي متمايز (${q[5]} · ${LVL[LVK(q[5])].d}): وجّهي السؤال لطلاب هذا المستوى أولًا، ثم افتحيه للجميع.`)));
- R('tf').forEach(t=>P(NT(L.tf(d,t),'تقويم ختامي: اطلبي الإجابة بالإبهام للأعلى أو للأسفل ليشارك الجميع.')));
- if(c.exit)P(NT(L.exit(d,c.exit),'بطاقة الخروج: يجيب كل طالب ويختار وجهًا يعبّر عن فهمه. راجعي البطاقات لتخطيط الحصة القادمة.'));else if(full)P(L.scale(d));
+ lvQ.forEach(q=>P(NT(L.mcq(d,q,'تقويم متمايز · '+q[5],{أنطلق:'سؤال الانطلاق',أتقدّم:'سؤال التقدّم',أتميّز:'تحدّي التميّز'}[q[5]]),`تقويم ختامي متمايز (${q[5]} · ${LVL[LVK(q[5])].d}) بـ«أعواد المثلجات»: اسحبي عودًا من طلاب هذا المستوى أولًا، ثم افتحي السؤال للجميع.`)));
+ R('tf').forEach(t=>P(NT(L.tf(d,t),'تقويم ختامي بـ«السبورات الصغيرة»: يكتب كل طالب «صح» أو «خطأ» على سبورته ويرفعها عند الإشارة ليشارك الجميع.')));
+ if(c.exit)P(NT(L.exit(d,c.exit),'«بطاقة الخروج»: يجيب كل طالب ويختار وجهًا يعبّر عن فهمه. راجعي البطاقات لتخطيط الحصة القادمة.'));else if(full)P(L.scale(d));
  if(hw.length)P(NT(L.levels(d,'واجب متمايز',hw.map(r=>({lv:r[0],t:r[1]})),'اختاروا واجبكم'),'الواجب المتمايز: كل طالب يختار مستوى واجبه أو تحدّدينه له، والتميّز اختياري للجميع.'))}
 /* strategy slide from lesson fields: library steps and time fill what the teacher left empty; the teacher note explains how to run it */
 function stratSlide(d,c,ac){const st=stratFind(c.strategy),steps=ac.map(r=>r[0]);
  return NT(L.activity(d,c.strategy||'',steps.length?steps:st?st.steps:[],num(c.actTime)||(st?st.min:3)),
   st?`${st.n} (${st.g}): ${st.note} شغّلي المؤقت وتجوّلي بين ${st.g==='فردي'?'الطلاب':'المجموعات'} لتقديم التغذية الراجعة.`:'النشاط: وزّعي الأدوار، وشغّلي المؤقت، وتجوّلي بين المجموعات لتقديم التغذية الراجعة.')}
 function stratOpts(v){const st=stratFind(v),cur=String(v||'');return `<option value="">بدون استراتيجية</option>${cur&&!st?`<option value="${esc(cur)}" selected>${esc(cur)}</option>`:''}${STRATEGIES.map(s=>`<option value="${esc(s.n)}" ${st&&st.id===s.id?'selected':''}>${esc(s.n)} · ${esc(s.g)}${s.kg?' · مناسبة للروضة':''}</option>`).join('')}`}
-function compose(cat,c,d,v=1){d=DESIGNS[d]?d:'adv';const out=[],P=s=>out.push(s),R=(k,i=0)=>rowsOK(c[k],FIELDS[k]&&FIELDS[k].k!=null?FIELDS[k].k:i);
+/* the strategy written on each slide: by its role; the activity slide already shows its own strategy, st:'' means the teacher removed it */
+const ST_ROLE={hook:'فكّر · زاوج · شارك',pre:'السبورات الصغيرة',mcq:'أعواد المثلجات',tf:'السبورات الصغيرة',interact:'أعواد المثلجات',model:'العرض العملي',mistakes:'فكّر · زاوج · شارك',exit:'بطاقة الخروج',story:'القصة التعليمية',lab:'التجربة والملاحظة'};
+function slideRole(s){const els=s.els||[],tag=String((els.find(e=>e.t==='text'&&e.s==='tag')||{}).txt||''),w=els.find(e=>e.t==='w'),k=w&&w.kind,wd=(w&&w.data)||{};
+ if(k==='timer')return '';if(/تهيئة|هيا نفكّر/.test(tag))return 'hook';if(/قبلي/.test(tag))return 'pre';if(/نمذجة/.test(tag))return 'model';if(k==='compare')return 'mistakes';
+ if(k==='scale')return wd.p?'exit':'';if(k==='mcq')return wd.tf?'tf':wd.n?'interact':'mcq';if(k==='sort'||k==='order')return 'interact';if(els.some(e=>e.t==='text'&&e.s==='story'))return 'story';return ''}
+function autoST(slides,extra){let story=0;slides.forEach(s=>{if(s.st!==undefined)return;let r=slideRole(s);if(r==='story'&&story++)r='';if(!r&&extra)r=extra(s);if(r)s.st=ST_ROLE[r]||r});return slides}
+function compose(cat,c,d,v=1){return autoST(compose0(cat,c,d,v),cat==='lab'?s=>(s.els||[]).some(e=>e.t==='w'&&e.kind==='steps')?'lab':'':null)}
+function compose0(cat,c,d,v=1){d=DESIGNS[d]?d:'adv';const out=[],P=s=>out.push(s),R=(k,i=0)=>rowsOK(c[k],FIELDS[k]&&FIELDS[k].k!=null?FIELDS[k].k:i);
  const goals=R('goals').map(r=>r[0]),ex=R('examples').map(r=>({pic:r[0],txt:r[1]})),vv=n=>((v+n-1)%3)+1;
  P(L.cover(d,c,v));
  switch(cat){
@@ -317,3 +325,34 @@ let tiltHost=null,lastMove=0;
 function setTilt(st,x,y){if(!st)return;st.style.setProperty('--rx',(-(y-.5)*10).toFixed(2)+'deg');st.style.setProperty('--ry',((x-.5)*14).toFixed(2)+'deg')}
 document.addEventListener('pointermove',e=>{if(reduced()||document.querySelector('.sghost'))return;const h=e.target.closest&&e.target.closest('[data-tilt]');if(tiltHost&&h!==tiltHost){const o=$('.stage.d3',tiltHost);if(o){o.style.removeProperty('--rx');o.style.removeProperty('--ry')}}tiltHost=h;if(!h)return;const st=$('.stage.d3',h);if(!st)return;lastMove=Date.now();const r=st.getBoundingClientRect();setTilt(st,Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height)))},{passive:true});
 function sway(){if(reduced())return;const f=t=>{if(!PL)return;const st=$('#stage');if(st&&PL.d3&&Date.now()-lastMove>2500)setTilt(st,.5+Math.sin(t/2600)*.22,.5+Math.cos(t/3400)*.16);requestAnimationFrame(f)};requestAnimationFrame(f)}
+
+/* ---------- auto-fit: slides use fixed positions, so long text (AI decks especially) could run into the
+   element below it or spill out of its card. After a slide is shown, each text, picture and widget that
+   overflows its room is scaled down just enough to fit (never below 50%). Nothing in the saved slide changes. */
+function fitSlide(sl){const R=sl.getBoundingClientRect();if(R.width<40)return;
+ sl.classList.add('fitting');sl.querySelectorAll('[data-fit]').forEach(n=>{n.style.zoom='';n.style.width='';n.style.marginInline='';n.removeAttribute('data-fit')});
+ const kind=n=>n.classList.contains('el-text')?(n.querySelector('.tx-tag')?'':n.querySelector('.tx-label')?'L':'t'):n.classList.contains('el-pic')?'p':n.classList.contains('el-w')?'w':n.classList.contains('el-box')?'b':'';
+ const items=[...sl.children].filter(n=>n.classList.contains('el')).map(n=>({n,k:kind(n),r:n.getBoundingClientRect()})).filter(x=>x.k),pad=R.height*.015;
+ const room=x=>{let b=R.bottom-pad;for(const y of items){if(y===x)continue;const ox=Math.min(x.r.right,y.r.right)-Math.max(x.r.left,y.r.left);
+   if(y.k==='b'){if(ox>x.r.width*.6&&y.r.top<=x.r.top+2&&y.r.bottom>x.r.top+pad)b=Math.min(b,y.r.bottom-pad);continue}
+   if(ox>R.width*.012&&y.r.top>=x.r.top+R.height*.03)b=Math.min(b,y.r.top-pad*.5)}return b};
+ /* how far an element's visible content reaches; content clipped by an overflow:hidden ancestor does not count */
+ const reach=x=>{const o=x.n.getBoundingClientRect();let b=o.bottom,l=Infinity,r=-Infinity;if(x.k!=='w')return{b,l,r};
+  const walk=(n,cb,cl,cr)=>{for(const c of n.children){const q=c.getBoundingClientRect();if(!q.width||!q.height)continue;const cs=getComputedStyle(c);if(cs.visibility==='hidden'||cs.display==='none')continue;
+   const B=Math.min(q.bottom,cb),Lf=Math.max(q.left,cl),Rt=Math.min(q.right,cr);if(B>b)b=B;if(Lf<l)l=Lf;if(Rt>r)r=Rt;
+   const clip=cs.overflow!=='visible'||cs.overflowX!=='visible'||cs.overflowY!=='visible';walk(c,clip?Math.min(cb,q.bottom):cb,clip?Math.max(cl,q.left):cl,clip?Math.min(cr,q.right):cr)}};
+  walk(x.n,Infinity,-Infinity,Infinity);return{b,l,r}};
+ for(const x of items.filter(x=>x.k!=='b'&&x.k!=='L').sort((a,c)=>a.r.top-c.r.top)){
+  const lim=x.k==='w'?Math.min(room(x),x.r.bottom+pad*.3):room(x),tgt=x.k==='w'?x.n.firstElementChild:x.n.querySelector(x.k==='t'?'.tx':'.pf');if(!tgt)continue;
+  const ok=()=>{const m=reach(x);return m.b<=lim+1&&(x.k!=='w'||(m.l>=x.r.left-6&&m.r<=x.r.right+6))};
+  if(ok())continue;tgt.setAttribute('data-fit','');if(x.k==='p')tgt.style.marginInline='auto';
+  /* pictures are sized in % (zoom would not shrink them), so narrow them instead */
+  for(const z of [.9,.82,.74,.66,.58,.5]){if(x.k==='p')tgt.style.width=z*100+'%';else tgt.style.zoom=z;if(ok())break}}
+ sl.classList.remove('fitting')}
+function fitSlides(root){(root.matches&&root.matches('.sl')?[root]:root.querySelectorAll?[...root.querySelectorAll('.sl')]:[]).forEach(fitSlide)}
+if(typeof ResizeObserver!=='undefined'&&typeof MutationObserver!=='undefined'){const Q=new Set();let raf=0;
+ const run=()=>{raf=0;let n=0;for(const sl of Q){Q.delete(sl);if(sl.isConnected)fitSlide(sl);if(++n>=24)break}if(Q.size)raf=requestAnimationFrame(run)};
+ const go=()=>{if(!raf)raf=requestAnimationFrame(run)};
+ const ro=new ResizeObserver(es=>{for(const e of es)if(e.contentRect.width)Q.add(e.target);go()});
+ const each=(n,f)=>{if(n.nodeType!==1)return;if(n.classList.contains('sl'))f(n);n.querySelectorAll('.sl').forEach(f)};
+ new MutationObserver(ms=>{for(const m of ms){m.addedNodes.forEach(n=>{each(n,x=>ro.observe(x));const p=n.nodeType===1&&!n.classList.contains('sl')&&n.closest('.sl');if(p)Q.add(p)});m.removedNodes.forEach(n=>each(n,x=>ro.unobserve(x)))}if(Q.size)go()}).observe(document.documentElement,{childList:true,subtree:true})}
