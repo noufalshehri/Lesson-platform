@@ -6,6 +6,8 @@
 const ML={tab:'photo',q:'',kind:'',iset:'color',icol:'#1f2937',page:1,busy:false,items:[],more:false,err:''};
 const ML_BLOCK=new Set(('face faces person people man men woman women boy girl baby child children kid kids family user users human humans teacher student doctor nurse worker police guard ninja cook chef farmer mechanic scientist astronaut pilot artist singer judge prince princess king queen angel santa elf fairy mage genie zombie vampire ghost alien robot skull clown ogre goblin troll mermaid merman merperson superhero supervillain smile smiley smiling grin grinning laugh laughing cry crying kiss kissing wink pouting hug hugging thinking portrait selfie crowd wedding bride groom athlete runner dancer player avatar head character mascot doll puppet teddy statue mask emoticon '+
  'animal animals pet pets paw monkey gorilla orangutan dog puppy cat kitten lion tiger leopard horse pony unicorn zebra deer cow calf ox buffalo pig boar ram ewe sheep lamb goat camel llama giraffe elephant mammoth rhino rhinoceros hippo hippopotamus mouse rat hamster rabbit bunny chipmunk squirrel beaver hedgehog bat bear koala panda sloth otter skunk kangaroo badger fox wolf raccoon turkey chicken hen rooster chick bird birds penguin dove pigeon eagle hawk duck swan owl dodo flamingo peacock parrot frog toad crocodile alligator turtle tortoise lizard snake dragon dinosaur sauropod rex whale dolphin seal fish puffer shark octopus snail butterfly bug insect ant bee honeybee beetle ladybug ladybird cricket cockroach spider scorpion mosquito fly worm caterpillar crab lobster shrimp squid jellyfish starfish coral microbe virus germ').split(' '));
+/* never suitable for a school slide, whatever the search was */
+'casino slot slots gambling gamble poker roulette jackpot lottery betting beer wine alcohol alcoholic whiskey vodka liquor cocktail pub cigarette cigar smoking tobacco vape gun guns rifle pistol weapon weapons bomb war soldier army military blood bikini swimsuit lingerie nude naked tattoo pork church cathedral chapel christmas crucifix bible jesus buddha buddhist idol halloween elderly senior wheelchair hand hands finger fingers'.split(' ').forEach(w=>ML_BLOCK.add(w));
 function mlBlocked(text){return String(text||'').toLowerCase().split(/[^a-z]+/).some(t=>t&&(ML_BLOCK.has(t)||ML_BLOCK.has(t.replace(/s$/,''))||ML_BLOCK.has(t.replace(/es$/,''))))}
 /* Arabic search words -> English (both libraries search in English) */
 const ML_AR={'فضاء':'space','كوكب':'planet','كواكب':'planets','نجوم':'stars','قمر':'moon','شمس':'sun','بحر':'sea','شاطئ':'beach','صحراء':'desert','جبل':'mountain','جبال':'mountains','غابة':'forest','نهر':'river','بحيرة':'lake','مطر':'rain','سحاب':'clouds','غيوم':'clouds','ثلج':'snow','طبيعة':'nature','نبات':'plant','نباتات':'plants','زهور':'flowers','زهرة':'flower','ورد':'roses','شجرة':'tree','أشجار':'trees','نخلة':'palm tree','نخيل':'palm trees','تمر':'dates fruit','فاكهة':'fruit','فواكه':'fruits','خضار':'vegetables','خضروات':'vegetables','طعام':'food','أكل':'food','ماء':'water','حليب':'milk','خبز':'bread',
@@ -63,12 +65,25 @@ function openMediaLib(tab){if(tab)ML.tab=tab;if(ML.tab!==ML._last){ML.items=[];M
 
 /* ---------- used by the AI assistant: turn "photo:palm tree" / "icon:book" into stored images ---------- */
 const ML_REQ=/^(photo|icon):([a-z][a-z -]{1,38})$/;
+/* Openverse matches loosely (a slot machine came back for "dice"), so the AI's picture is chosen by relevance, not taken
+   first: every word asked for must appear in the photo's title or tags, the last word (the object itself) counts most,
+   and a title match beats a tag match. With no photo that clearly fits, an icon of the same thing is used, else none. */
+const mlWords=t=>new Set(String(t||'').toLowerCase().split(/[^a-z]+/).filter(Boolean).flatMap(w=>[w,w.replace(/ies$/,'y'),w.replace(/es$/,''),w.replace(/s$/,'')]));
+const ML_STOP=new Set(['a','an','the','of','and','in','on','with','for','to']);
+function mlScore(q,title,tags){const ws=q.toLowerCase().split(/\s+/).filter(w=>w&&!ML_STOP.has(w)),T=mlWords(title),G=mlWords(tags);if(!ws.length)return 0;
+ const has=(S,w)=>S.has(w)||S.has(w.replace(/s$/,''))||S.has(w.replace(/es$/,''))||S.has(w.replace(/ies$/,'y'));let sc=0;
+ for(const w of ws){const t=has(T,w),g=has(G,w);if(!t&&!g)return 0;sc+=t?2:1}const head=ws[ws.length-1],len=String(title||'').split(/\s+/).filter(Boolean).length;return Math.max(1,(has(T,head)?sc+2:sc)-Math.min(3,Math.floor(len/7)))}
+async function mlIcon(q){const head=q.split(/\s+/).pop();
+ for(const set of [ML_SETS.color[1],ML_SETS.flat[1]]){const r=await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(q)}&limit=24&prefixes=${set}`);if(!r.ok)continue;const j=await r.json();
+  for(const n of (j.icons||[]).filter(n=>!mlBlocked(n.split(':')[1])&&mlScore(head,n.split(':')[1].replace(/-/g,' '),'')).slice(0,3)){const[p,i]=n.split(':');const v=await mlToData({thumb:`https://api.iconify.design/${p}/${i}.svg`},'icon',320);if(v)return v}}
+ return null}
 async function mlFirst(kind,q){
- try{if(kind==='photo'){const r=await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license=cc0,pdm&page_size=20&mature=false`);if(!r.ok)return null;const j=await r.json();
-   for(const x of (j.results||[]).filter(x=>x.thumbnail&&!mlBlocked([x.title,...(x.tags||[]).map(t=>t&&t.name)].join(' '))).slice(0,4)){const v=await mlToData({thumb:x.thumbnail},'photo',440,.72);if(v&&v.startsWith('data:'))return v}return null}
-  for(const set of [ML_SETS.color[1],ML_SETS.flat[1]]){const r=await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(q)}&limit=24&prefixes=${set}`);if(!r.ok)continue;const j=await r.json();
-   for(const n of (j.icons||[]).filter(n=>!mlBlocked(n.split(':')[1])).slice(0,3)){const[p,i]=n.split(':');const v=await mlToData({thumb:`https://api.iconify.design/${p}/${i}.svg`},'icon',320);if(v)return v}}
-  return null}catch(e){return null}}
+ try{if(kind==='photo'){const r=await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license=cc0,pdm&page_size=20&mature=false`);if(!r.ok)return mlIcon(q);const j=await r.json();
+   const ok=(j.results||[]).filter(x=>x.thumbnail&&!mlBlocked([x.title,...(x.tags||[]).map(t=>t&&t.name)].join(' ')))
+    .map((x,i)=>({x,i,s:mlScore(q,x.title,(x.tags||[]).map(t=>t&&t.name).join(' '))})).filter(o=>o.s>0).sort((a,b)=>b.s-a.s||a.i-b.i);
+   for(const {x} of ok.slice(0,4)){const v=await mlToData({thumb:x.thumbnail},'photo',440,.72);if(v&&v.startsWith('data:'))return v}
+   return mlIcon(q)}
+  return mlIcon(q)}catch(e){return null}}
 /* walks any AI result and replaces library requests in place; returns how many were found and filled */
 async function mlResolve(obj,onStep){const reqs=new Map();
  const walk=(o,fn)=>{if(Array.isArray(o))o.forEach((v,i)=>typeof v==='string'?fn(o,i,v):walk(v,fn));else if(o&&typeof o==='object')Object.keys(o).forEach(k=>typeof o[k]==='string'?fn(o,k,o[k]):walk(o[k],fn))};

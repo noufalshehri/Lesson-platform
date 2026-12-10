@@ -93,12 +93,15 @@ S.ready=S.init();
 
 /* plans */
 const PLAN_DEF=[
- {id:'free',name:'المجانية',m:0,y:0,desc:'للتجربة والتعرّف على المنصة',feat:['قالب واحد من كل فئة','٥ ألعاب تعليمية','٣ دروس جاهزة','المساعد الذكي بحصة يومية','حفظ ٥ عروض','لوحة تحفيز لفصل واحد'],lim:{tpl:1,games:5,lessons:3,saves:5,classes:1,export:0,upload:0}},
+ {id:'free',name:'المجانية',m:0,y:0,desc:'للتجربة والتعرّف على المنصة',feat:['قالب واحد من كل فئة','٥ ألعاب تعليمية','٣ دروس جاهزة','٣ حصص مجانية في المساعد الذكي','حفظ ٥ عروض','لوحة تحفيز لفصل واحد'],lim:{tpl:1,games:5,lessons:3,saves:5,classes:1,export:0,upload:0}},
  {id:'basic',name:'الأساسية',m:15,s:49,y:99,desc:'لمن تصمم دروسها بنفسها',feat:['جميع القوالب بكل التصاميم','استوديو التصميم مع رفع الصور','تصدير PowerPoint','١٠ دروس جاهزة','٨ ألعاب تعليمية','ضعف حصة المساعد الذكي','حفظ غير محدود','٣ فصول'],lim:{tpl:99,games:8,lessons:10,saves:9999,classes:3,export:1,upload:1}},
  {id:'pro',name:'الاحترافية',m:25,s:79,y:179,hot:1,desc:'كل شيء جاهز ومتجدد',feat:['كل ما في الأساسية','مكتبة الدروس الجاهزة كاملة','جميع الألعاب الثماني عشرة','٣ أضعاف حصة المساعد الذكي','خريطة المغامرات والشارات','١٠ فصول'],lim:{tpl:99,games:99,lessons:9999,saves:9999,classes:10,export:1,upload:1}},
  {id:'school',name:'المدارس والمؤسسات',m:null,s:null,y:null,from:1500,desc:'حسابات متعددة وإدارة المعلمات',feat:['كل ما في الاحترافية','حسابات متعددة للمعلمات','إدارة الفصول والمعلمات','تقارير للإدارة المدرسية','تدريب ودعم مخصص'],lim:{tpl:99,games:99,lessons:9999,saves:9999,classes:99,export:1,upload:1}}
 ];
 let PLANS=clone(PLAN_DEF);
+/* subscriptions are paid in the Madbout store on Salla; the admin activates them by the email in the order (config/store can change the link) */
+const STORE_DEF='https://madbot.store/%D8%A7%D8%B4%D8%AA%D8%B1%D8%A7%D9%83-%D9%85%D9%86%D8%B5%D8%A9-%D9%85%D8%B6%D8%A8%D9%88%D8%B7-%D9%84%D9%84%D8%AF%D8%B1%D9%88%D8%B3-%D8%A7%D9%84%D8%AA%D9%81%D8%A7%D8%B9%D9%84%D9%8A%D8%A9/p1278195859';
+let STORE_URL=STORE_DEF;
 const ME={p:null,reg:null,lessons:[],games:[],classes:[],ready:false,custom:[],hidden:[],news:null};
 const planActive=pl=>pl&&pl.id&&(pl.id==='free'||String(pl.until||'')>=today());
 function curPlan(){if(ME.reg&&ME.reg.blocked)return PLANS[0];if(S.mode==='api'){const r=ME.reg||{},id=r.planOverride||(r.plan&&r.plan!=='free'&&String(r.until||'')>=today()?r.plan:'free');return PLANS.find(p=>p.id===id)||PLANS[0]}const o=ME.reg&&ME.reg.planOverride;const id=o||(ME.p&&planActive(ME.p.plan)?ME.p.plan.id:'free');return PLANS.find(p=>p.id===id)||PLANS[0]}
@@ -107,6 +110,7 @@ function needPlan(msg){const d=openDialog(`<div class="upg">${STK.crown}<h2 clas
 
 async function loadMe(){await S.ready;
  const [all,reg,plans,cat,hid,news]=await Promise.all([S.signedIn?S.list(`data/users/${S.uid}`):Promise.resolve([]),S.remote&&S.signedIn?S.get(`teachers/${S.uid}`):Promise.resolve(null),S.get('config/plans'),S.list('catalog'),S.get('config/catalog'),S.get('config/news')]);
+ S.get('config/store').then(c=>{if(c&&/^https:\/\//.test(c.url||''))STORE_URL=c.url}).catch(()=>{});
  ME.p=all.find(d=>d._id==='profile')||null;ME.reg=reg;
  const by=(p)=>all.filter(d=>d._id.startsWith(p)).sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||'')));
  ME.lessons=by('L_');ME.games=by('G_');ME.classes=by('K_').sort((a,b)=>String(a.created||'').localeCompare(String(b.created||'')));
