@@ -28,9 +28,17 @@ function setup(extraEnv = {}) {
 async function sha(s) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); }
 const INPUT = { stage: 'المرحلة الابتدائية', grade: 'الثاني الابتدائي', subject: 'العلوم', lesson: 'حالات الماء', semester: 'الفصل الدراسي الأول', difficulty: 'متوسط', style: 'science' };
 async function signup(call, who, email) { const r = await call('POST', '/register', { email, password: 'password123' }, who); assert.equal(r.status, 200); }
+// Daily per-tool quotas apply to paid plans (the free plan has one lifetime pool). This gives the teacher a paid plan
+// whose multiplier is 1, so the base daily quotas are what the tests see.
+async function paidDaily(env, email) {
+  const u = await env.DB.prepare('SELECT id FROM users WHERE email=?').bind(email).first();
+  await env.DB.prepare('INSERT INTO docs(path,coll,data,updated) VALUES(?,?,?,?) ON CONFLICT(path) DO UPDATE SET data=excluded.data').bind('teachers/' + u.id, 'teachers', JSON.stringify({ plan: 'basic', cycle: 'y', until: '2099-01-01' }), '').run();
+  const c = await env.DB.prepare("SELECT data FROM docs WHERE path='config/ai'").first(); const cfg = c ? JSON.parse(c.data) : {};
+  await env.DB.prepare('INSERT INTO docs(path,coll,data,updated) VALUES(?,?,?,?) ON CONFLICT(path) DO UPDATE SET data=excluded.data').bind('config/ai', 'config', JSON.stringify({ ...cfg, planBoost: { basic: 1 } }), '').run();
+}
 
 test('all six generators return validated, structured data', async () => {
-  const { call } = setup(); await signup(call, 'teacher', 't1@school.sa');
+  const { call, env } = setup(); await signup(call, 'teacher', 't1@school.sa'); await paidDaily(env, 't1@school.sa');
   const f = mockFetch();
   for (const module of ['presentation', 'lesson', 'quiz', 'game', 'worksheet', 'prep']) {
     const input = module === 'quiz' ? { ...INPUT, types: ['mcq', 'tf', 'fill', 'open'], count: 7 } : module === 'game' ? { ...INPUT, gameType: 'star' } : module === 'worksheet' ? { ...INPUT, kinds: ['mcq', 'fill', 'match', 'short', 'draw', 'circle'] } : INPUT;
@@ -62,7 +70,7 @@ test('all six generators return validated, structured data', async () => {
 });
 
 test('quotas: per module, refresh-proof, failures do not count', async () => {
-  const { call, env } = setup(); await signup(call, 'teacher', 't2@school.sa');
+  const { call, env } = setup(); await signup(call, 'teacher', 't2@school.sa'); await paidDaily(env, 't2@school.sa');
   const ok = mockFetch();
   for (let i = 0; i < 2; i++) assert.equal((await call('POST', '/ai/generate', { module: 'game', input: { ...INPUT, gameType: 'star' } }, 'teacher', ok)).status, 200);
   const third = await call('POST', '/ai/generate', { module: 'game', input: { ...INPUT, gameType: 'star' } }, 'teacher', ok);
@@ -79,7 +87,7 @@ test('quotas: per module, refresh-proof, failures do not count', async () => {
 });
 
 test('parallel requests cannot bypass the quota or the one-at-a-time rule', async () => {
-  const { call } = setup(); await signup(call, 'teacher', 't3@school.sa');
+  const { call, env } = setup(); await signup(call, 'teacher', 't3@school.sa'); await paidDaily(env, 't3@school.sa');
   const slow = mockFetch({ delay: 60 });
   const rs = await Promise.all(Array.from({ length: 6 }, () => call('POST', '/ai/generate', { module: 'presentation', input: INPUT }, 'teacher', slow)));
   const codes = rs.map(r => r.status).sort();
@@ -91,7 +99,7 @@ test('parallel requests cannot bypass the quota or the one-at-a-time rule', asyn
 });
 
 test('burst limit, global cap, rate-limit cooldown, fallback model', async () => {
-  const { call, env } = setup({ GEMINI_FALLBACK_MODEL: 'gemini-3.1-flash-lite' }); await signup(call, 'admin', ADMIN); await signup(call, 'teacher', 't4@school.sa');
+  const { call, env } = setup({ GEMINI_FALLBACK_MODEL: 'gemini-3.1-flash-lite' }); await signup(call, 'admin', ADMIN); await signup(call, 'teacher', 't4@school.sa'); await paidDaily(env, 't4@school.sa');
   // fallback: first model 429 (per minute) -> second model answers
   const fb = mockFetch({ mode: n => n === 1 ? '429' : 'ok' });
   const r = await call('POST', '/ai/generate', { module: 'quiz', input: INPUT }, 'teacher', fb);
@@ -216,8 +224,12 @@ test('AI media libraries: library requests survive normalisation only in the all
   const items = ['كثبان', 'نخلة', 'واحة', 'خيمة', 'شمس', 'رمل'].map((a, i) => ({ q: 'سؤال ' + i, pic: ['photo:Sand Dunes', 'icon:palm tree', 'photo:<b>x</b>', '🌴', 'photo:a', 'icon:sun'][i], answer: a, distractors: ['أ', 'ب', 'ج'] }));
   const g = normalize('game', { type: 'star', title: 't', items }, on);
   const pics = g.data.rows.map(r => r[1]);
-  assert.ok(pics.includes('photo:sand dunes')); assert.ok(pics.includes('icon:palm tree')); assert.ok(pics.includes('icon:sun'));
+  assert.ok(pics.includes('photo:sand dunes')); assert.ok(pics.includes('icon:palm tree')); assert.ok(pics.includes('☀️'), 'a request for something the site has a picture of uses that picture');
   assert.ok(!pics.some(p => /<|photo:a$/.test(p)));
+  // the slide in the bug report: "photo:dice" fetched a slot-machine photo; the site's own dice picture is used instead
+  const dice = normalize('game', { type: 'star', title: 't', items: items.map((x, i) => ({ ...x, pic: i < 2 ? ['photo:dice', '🔢=dice'][i] : x.pic })) }, on);
+  assert.deepEqual(dice.data.rows.slice(0, 2).map(r => r[1]), ['🔢', '🔢']);
+  assert.match(buildPrompt('game', on).system + buildPrompt('game', on).user, /🔢=dice/, 'the model sees what each picture shows');
 });
 
 test('free design: theme, layouts and visual slides are normalized safely', async () => {
@@ -236,7 +248,7 @@ test('free design: theme, layouts and visual slides are normalized safely', asyn
 test('plans: semester billing at the listed price, paid plans get a larger AI quota', async () => {
   const { call } = setup({ DEMO_PAYMENTS: 'true' }); await signup(call, 'teacher', 'plan1@school.sa');
   const free = await call('GET', '/ai/status', undefined, 'teacher', mockFetch());
-  assert.equal(free.body.modules.presentation.limit, 2, 'free plan keeps the base quota');
+  assert.equal(free.body.modules.presentation.limit, 3, 'free plan: the lifetime pool'); assert.equal(free.body.modules.presentation.lifetime, true);
   assert.equal((await call('POST', '/billing/demo', { plan: 'pro', cycle: 'x' })).status, 400, 'unknown cycle refused');
   const r = await call('POST', '/billing/demo', { plan: 'pro', cycle: 's' });
   assert.equal(r.status, 200); assert.equal(r.body.payments[0].amount, 79, 'no VAT added on top'); assert.equal(r.body.payments[0].vat, 0);
@@ -245,4 +257,40 @@ test('plans: semester billing at the listed price, paid plans get a larger AI qu
   assert.equal((await call('POST', '/billing/demo', { plan: 'pro', cycle: 'y' })).body.payments[0].amount, 179);
   const pro = await call('GET', '/ai/status', undefined, 'teacher', mockFetch());
   assert.equal(pro.body.modules.presentation.limit, 6, 'pro plan triples the quota');
+});
+
+test('free plan: 3 generations in total across all tools, never renewed; a subscription switches to daily quotas', async () => {
+  const { call, env } = setup({ DEMO_PAYMENTS: 'true' }); await signup(call, 'teacher', 'free1@school.sa');
+  const ok = mockFetch();
+  for (const module of ['quiz', 'presentation', 'prep']) assert.equal((await call('POST', '/ai/generate', { module, input: INPUT }, 'teacher', ok)).status, 200, module);
+  const st = await call('GET', '/ai/status', undefined, 'teacher', ok);
+  assert.deepEqual(st.body.free, { limit: 3, used: 3, left: 0 }); assert.equal(st.body.modules.game.left, 0, 'the pool is shared by every tool');
+  const fourth = await call('POST', '/ai/generate', { module: 'game', input: { ...INPUT, gameType: 'star' } }, 'teacher', ok);
+  assert.equal(fourth.status, 429); assert.equal(fourth.body.error, 'free_used'); assert.match(fourth.body.message, /اشتركي/);
+  // a new day does not renew it
+  await env.DB.prepare("UPDATE ai_usage SET day='2020-01-01'").run();
+  assert.equal((await call('POST', '/ai/generate', { module: 'quiz', input: INPUT }, 'teacher', ok)).body.error, 'free_used');
+  // failures never count
+  const { env: env2, call: call2 } = setup(); await signup(call2, 'teacher', 'free2@school.sa');
+  await call2('POST', '/ai/generate', { module: 'quiz', input: INPUT }, 'teacher', mockFetch({ mode: '500' }));
+  assert.equal((await call2('GET', '/ai/status', undefined, 'teacher', ok)).body.free.left, 3);
+  // subscribing turns the daily quotas on
+  await call('POST', '/billing/demo', { plan: 'basic', cycle: 'm' });
+  const paid = await call('GET', '/ai/status', undefined, 'teacher', ok);
+  assert.equal(paid.body.free, null); assert.equal(paid.body.modules.game.lifetime, false); assert.ok(paid.body.modules.game.left > 0);
+  assert.equal((await call('POST', '/ai/generate', { module: 'game', input: { ...INPUT, gameType: 'star' } }, 'teacher', ok)).status, 200);
+});
+
+test('Salla: the admin activates a paid plan by the email in the order; teachers cannot; an order counts once', async () => {
+  const { call } = setup(); await signup(call, 'admin', ADMIN); await signup(call, 'teacher', 'buyer@school.sa');
+  assert.equal((await call('POST', '/admin/activate', { email: 'buyer@school.sa', plan: 'pro', cycle: 'y', order: '123' }, 'teacher')).status, 403);
+  assert.equal((await call('POST', '/admin/activate', { email: 'nobody@school.sa', plan: 'pro', cycle: 'y', order: '123' }, 'admin')).body.error, 'not_found');
+  const r = await call('POST', '/admin/activate', { email: ' Buyer@School.sa ', plan: 'pro', cycle: 'm', order: '#123' }, 'admin');
+  assert.equal(r.status, 200); assert.equal(r.body.plan, 'pro');
+  assert.equal((await call('POST', '/admin/activate', { email: 'buyer@school.sa', plan: 'pro', cycle: 'm', order: '123' }, 'admin')).body.error, 'dup_order');
+  const again = await call('POST', '/admin/activate', { email: 'buyer@school.sa', plan: 'pro', cycle: 'm', order: '124' }, 'admin');
+  assert.equal(Math.round((Date.parse(again.body.until) - Date.parse(new Date().toISOString().slice(0, 10))) / 864e5), 60, 'a renewal adds to the remaining time');
+  const st = await call('GET', '/ai/status', undefined, 'teacher', mockFetch());
+  assert.equal(st.body.plan, 'pro'); assert.equal(st.body.free, null);
+  assert.equal((await call('POST', '/billing/demo', { plan: 'pro', cycle: 'y' })).status, 403, 'no demo checkout unless DEMO_PAYMENTS=true');
 });

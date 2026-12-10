@@ -75,7 +75,8 @@ h1,h2,h3{line-height:1.3;margin:0;text-wrap:balance}h1{font-size:clamp(32px,4.4v
 .logl{list-style:none;padding:0;margin:0;display:grid;gap:2px}.logl li{display:flex;gap:14px;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--line)}.logl time{color:var(--mut);font-size:14px;white-space:nowrap}
 .scroll{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:15px}.tbl th,.tbl td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}.tbl th{font-size:13px;color:var(--mut);font-weight:600}.tbl .n{text-align:end;white-space:nowrap}
 .sw2{display:flex;gap:10px;align-items:center;margin:12px 0;font-weight:600}.sw2 input{width:22px;height:22px;accent-color:var(--pu)}
-.onb{display:grid;grid-template-columns:120px minmax(0,1fr);gap:20px;align-items:start}.onb .masc{width:100%;animation:none}@media(max-width:600px){.onb{grid-template-columns:minmax(0,1fr)}.onb>.masc{width:90px}}
+.onb{display:grid;grid-template-columns:120px minmax(0,1fr);gap:20px;align-items:start}.onb .masc{width:100%;animation:none}
+.onbLogo{width:100%;height:auto;margin-top:6px}@media(max-width:600px){.onb{grid-template-columns:minmax(0,1fr)}.onb>.masc{width:90px}.onb>.onbLogo{width:110px;margin:0}}
 .onf{display:grid;gap:0}.prof{max-width:560px}.upg{display:grid;gap:8px;justify-items:start}.upg .stk{width:64px}
 .chk{display:grid;gap:10px}.chkr{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.chkr.tot b{font-size:20px}.demo{display:flex;gap:10px;padding:12px;border-radius:12px;background:#fef9c3;color:#713f12;font-size:14px}.demo svg{flex:none}
 /* dialogs, toast */
@@ -206,6 +207,8 @@ body[data-page=studio] .ft{display:none}
 .stp{counter-reset:s}.stp li{display:flex;align-items:center;gap:2.4cqmin;font:700 4.6cqmin/1.35 var(--k);text-align:start}.stp b{width:7.4cqmin;height:7.4cqmin;flex:none;border-radius:50%;background:var(--wc);color:#fff;display:grid;place-items:center;font:800 4cqmin var(--k);box-shadow:0 .8cqmin 0 rgba(0,0,0,.15)}
 .exg{flex-direction:row;flex-wrap:wrap;gap:2.4cqmin}.exc{display:grid;justify-items:center;gap:1.4cqmin;padding:2.4cqmin;border-radius:4cqmin;background:#fff;border:.5cqmin solid var(--wc3);box-shadow:0 1.2cqmin 0 var(--wc2);flex:1 1 0;width:auto;min-width:22cqmin;max-width:64cqmin;font:700 3.8cqmin/1.4 var(--k);text-align:center;box-sizing:border-box}.exc span{max-width:100%;text-wrap:balance}.exc.lng{font-size:3.2cqmin}.exc.xl{font-size:2.8cqmin}.exc:only-child{max-width:90cqmin}
 .exp{width:14cqmin;height:14cqmin;display:grid;place-items:center;font-size:10cqmin;line-height:1;white-space:nowrap}.exp .emo{font-size:inherit;filter:none}.exp img{width:100%;height:100%;object-fit:cover;border-radius:2cqmin}
+/* picture frames are grids: give the photo a definite cell so height:100% holds and a tall photo cannot spill over the text */
+:is(.exp,.mpic,.pf,.op,.spot,.gpic,.jtile,.jfig,.jbig,.jexp,.pzi,.sp):has(>img){grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
 .faces{display:flex;gap:3cqmin;justify-content:center}.face{display:grid;justify-items:center;gap:1cqmin;padding:2.4cqmin 3cqmin;border-radius:4cqmin;border:.6cqmin solid #e2e8f0;background:#fff;cursor:pointer;font:700 3.4cqmin var(--k);color:#1f2937}.face span{font-size:11cqmin;line-height:1}.face.on{border-color:var(--wc);background:var(--wc2)}
 .gm{flex-direction:row;gap:5cqmin}.gmi{width:26cqmin;flex:none}.gmi svg{width:100%;height:auto}.gm>div:last-child{text-align:start;display:grid;justify-items:start;gap:1cqmin}.gm .kick{font-size:3.4cqmin;padding:1.2cqmin 2.6cqmin;margin:0}
 .endv{gap:2cqmin}.trophy{width:14cqmin;filter:drop-shadow(0 1cqmin 0 rgba(0,0,0,.12))}.podium{display:flex;align-items:flex-end;gap:2cqmin}.pod{display:flex;flex-direction:column;align-items:center;width:20cqmin;gap:.5cqmin}.pn{font:700 3.6cqmin/1.2 var(--k)}.ps{font:700 3.2cqmin/1.2 var(--k);color:#475569}
@@ -1064,3 +1067,6 @@ select option{color:#111;background:#fff}
 /* 3D companions */
 .c3d image{filter:saturate(1.05)}.c3d .tw{transform-box:fill-box;transform-origin:center;animation:twk 2.4s ease-in-out infinite}@keyframes twk{0%,100%{opacity:.35;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}@media (prefers-reduced-motion:reduce){.c3d .tw{animation:none}}
 .evFail{grid-column:1/-1;margin:0}
+
+/* Salla checkout + admin activation */
+.ltr{direction:ltr;unicode-bidi:isolate}.stp2{margin:12px 0;padding-inline-start:22px;display:grid;gap:6px;line-height:1.7}.slF{margin-bottom:14px;display:grid;gap:10px}.slF .sh{margin:0;display:flex;gap:8px;align-items:center}.chkr .btn.sm{margin-inline-start:8px}

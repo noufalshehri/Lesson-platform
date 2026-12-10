@@ -9,6 +9,7 @@
 //   GET  /api/list?c=collection       list documents in a collection
 //   POST /api/billing/demo            {plan,cycle} demo subscription (only when DEMO_PAYMENTS=true)
 //   POST /api/billing/cancel          stop auto-renew
+//   POST /api/admin/activate          {email,plan,cycle,order} admin: activate a plan paid in the Salla store
 //   GET|POST|DELETE /api/files        admin images in R2 (binding FILES)
 //   GET  /api/file/<key>              serve an uploaded image
 //   /api/ai/*                         AI educational generator (see lib/ai/service.js)
@@ -100,6 +101,25 @@ export async function onRequest(ctx) {
       const reg = JSON.parse(old.data); reg.auto = false;
       await putDoc(env, p, p.split('/'), reg);
       return json(reg);
+    }
+    if (path === '/admin/activate' && m === 'POST') {
+      if (!isAdmin(me, env)) return err('forbidden', 403);
+      const b = await request.json().catch(() => ({}));
+      const email = String(b.email || '').trim().toLowerCase(), plan = String(b.plan || ''), cycle = String(b.cycle || ''), order = String(b.order || '').trim().replace(/^#/, '');
+      if (!PLAN_PRICES[plan] || !CYCLE_DAYS[cycle] || !/^[\w-]{1,30}$/.test(order)) return err('bad_plan', 400);
+      const u = await env.DB.prepare('SELECT id,email FROM users WHERE email=?').bind(email).first();
+      if (!u) return err('not_found', 404);
+      const p = 'teachers/' + u.id, old = await env.DB.prepare('SELECT data FROM docs WHERE path=?').bind(p).first();
+      const reg = old ? JSON.parse(old.data) : { joined: today() };
+      const pid = 'SALLA-' + order;
+      if ((reg.payments || []).some(x => x.id === pid)) return err('dup_order', 409);
+      // same plan still running: the new period starts when the current one ends; otherwise it starts today
+      const from = reg.plan === plan && String(reg.until || '') >= today() ? reg.until : today();
+      reg.plan = plan; reg.cycle = cycle; reg.auto = false;
+      reg.until = new Date(Date.parse(from) + CYCLE_DAYS[cycle] * 864e5).toISOString().slice(0, 10);
+      reg.payments = [{ id: pid, date: today(), plan, cycle, amount: PLAN_PRICES[plan][cycle], vat: 0, status: 'مدفوع · سلة' }, ...(reg.payments || [])].slice(0, 50);
+      await putDoc(env, p, p.split('/'), reg);
+      return json({ email: u.email, plan, cycle, until: reg.until });
     }
     if (path.startsWith('/ai/')) {
       if (m !== 'GET' && !(request.headers.get('content-type') || '').includes('application/json')) return err('bad_type', 415);
