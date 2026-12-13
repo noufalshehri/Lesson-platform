@@ -27,6 +27,8 @@ const ML_COLS=['#1f2937','#2f8f83','#0284c7','#16a34a','#dc2626','#ea580c','#7c3
 
 /* stock library on our server: null when no key is configured (then Openverse is used) */
 const ML_PROV={pixabay:'Pixabay',pexels:'Pexels'};
+/* Openverse thumbnails are refused by browsers when embedded on another site, so they come through our server */
+const mlVia=u=>'/api/media/img?u='+encodeURIComponent(u);
 async function mlStock(q,kind,page){if(ML.noStock)return null;
  const r=await fetch(`/api/media/search?q=${encodeURIComponent(q)}&kind=${kind||''}&page=${page||1}`,{credentials:'same-origin'});
  if(r.status===404||r.status===401){ML.noStock=true;return null}if(r.status===429)throw new Error('busy');if(!r.ok)return null;
@@ -37,7 +39,7 @@ async function mlSearch(reset){if(ML.busy)return;const q=mlQuery(ML.q);if(reset)
  try{if(ML.tab==='photo'){const st=await mlStock(q,ML.kind,ML.page);
    if(st){ML.items=ML.items.concat(st.items);ML.more=st.more}else{ML.prov='';const u=`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license=cc0,pdm&page_size=20&page=${ML.page}&mature=false${ML.kind?'&category='+ML.kind:''}`;
    const r=await fetch(u);if(r.status===429)throw new Error('busy');if(!r.ok)throw new Error('http');const j=await r.json();
-   const got=(j.results||[]).filter(x=>x.thumbnail&&!mlBlocked([x.title,...(x.tags||[]).map(t=>t&&t.name)].join(' '))).map(x=>({id:x.id,thumb:x.thumbnail,full:x.url,t:x.title||''}));
+   const got=(j.results||[]).filter(x=>x.thumbnail&&!mlBlocked([x.title,...(x.tags||[]).map(t=>t&&t.name)].join(' '))).map(x=>({id:x.id,thumb:mlVia(x.thumbnail),full:x.url,t:x.title||''}));
    ML.items=ML.items.concat(got);ML.more=ML.page<Math.min(j.page_count||1,12)}}
   else{const r=await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(q)}&limit=96&prefixes=${ML_SETS[ML.iset][1]}`);if(!r.ok)throw new Error('http');const j=await r.json();
    ML.items=mlOrder(j.icons,ML_SETS[ML.iset][1]).filter(n=>!mlBlocked(n.split(':')[1])).map(n=>{const[p,i]=n.split(':');return{id:n,thumb:`${mlIconUrl(p,i)}${ML.iset==='line'?'?color='+encodeURIComponent(ML.icol):''}`,t:i.replace(/-/g,' ')}});ML.more=false}}
@@ -97,7 +99,7 @@ async function mlFirst(kind,q){
     for(const {x} of ok.slice(0,4)){const v=await mlToData(x,'photo',440,.72);if(v&&v.startsWith('data:'))return v}}const r=await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license=cc0,pdm&page_size=20&mature=false`);if(!r.ok)return mlIcon(q);const j=await r.json();
    const ok=(j.results||[]).filter(x=>x.thumbnail&&!mlBlocked([x.title,...(x.tags||[]).map(t=>t&&t.name)].join(' ')))
     .map((x,i)=>({x,i,s:mlScore(q,x.title,(x.tags||[]).map(t=>t&&t.name).join(' '))})).filter(o=>o.s>0).sort((a,b)=>b.s-a.s||a.i-b.i);
-   for(const {x} of ok.slice(0,4)){const v=await mlToData({thumb:x.thumbnail},'photo',440,.72);if(v&&v.startsWith('data:'))return v}
+   for(const {x} of ok.slice(0,4)){const v=await mlToData({thumb:mlVia(x.thumbnail)},'photo',440,.72);if(v&&v.startsWith('data:'))return v}
    return mlIcon(q)}
   return mlIcon(q)}catch(e){return null}}
 /* walks any AI result and replaces library requests in place; returns how many were found and filled */

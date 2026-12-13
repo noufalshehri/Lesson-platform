@@ -321,6 +321,9 @@ test('media library: keys stay on the server, Pixabay results are normalised, on
   // image proxy: stock hosts only, images only
   const img = await handleMedia(req('img?u=' + encodeURIComponent('https://pixabay.com/get/x.png')), { PIXABAY_KEY: 'k' }, me, 'img', f);
   assert.equal(img.status, 200); assert.equal(img.headers.get('content-type'), 'image/png');
+  // Openverse thumbnails are shown through the proxy too (browsers refuse them cross-site); no sign-in needed for images
+  const ov = async u => String(u).startsWith('https://api.openverse.org/') ? new Response(new Uint8Array([9]), { headers: { 'content-type': 'image/jpeg' } }) : new Response('no', { status: 404 });
+  assert.equal((await handleMedia(req('img?u=' + encodeURIComponent('https://api.openverse.org/v1/images/abc/thumb/')), {}, null, 'img', ov)).status, 200);
   for (const bad of ['https://evil.example/x.png', 'http://pixabay.com/get/x.png', 'https://pixabay.com.evil.example/x.png', 'not a url'])
     assert.equal((await handleMedia(req('img?u=' + encodeURIComponent(bad)), {}, me, 'img', f)).status, 400, bad);
 });
