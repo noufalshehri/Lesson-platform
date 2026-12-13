@@ -32,6 +32,12 @@
 3. D1 → Console: الصقي محتوى `migrations/0001_ai_generator.sql` وشغّليه.
 4. Retry deployment. (اختياري: مزوّد احتياطي متوافق مع OpenAI، انظري `.dev.vars.example`.)
 
+### مكتبة الصور (Pixabay / Pexels)
+مكتبة الوسائط والمساعد الذكي يأخذان الصور من **Pixabay** (صور ورسوم توضيحية مع فلتر المحتوى الآمن) إذا وُجد مفتاحه، ثم **Pexels** (صور فقط)، وإلا من Openverse كما كان. البحث يمر عبر الخادم (`/api/media`) فلا يظهر المفتاح للمستخدمات، والنتائج تُحفظ مؤقتًا ٢٤ ساعة كما تشترط Pixabay.
+1. سجّلي في pixabay.com وخذي المفتاح من pixabay.com/api/docs (واختياريًا من pexels.com/api).
+2. Cloudflare Pages → Settings → Variables and Secrets → **Secret** باسم `PIXABAY_KEY` (و`PEXELS_KEY` إن وُجد).
+3. Retry deployment.
+
 ### الاختبارات
 ```bash
 node --test tests/server.test.mjs        # الخادم: الأدوات الست، الحصص، الحماية، الإدارة

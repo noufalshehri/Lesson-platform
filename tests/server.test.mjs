@@ -294,3 +294,33 @@ test('Salla: the admin activates a paid plan by the email in the order; teachers
   assert.equal(st.body.plan, 'pro'); assert.equal(st.body.free, null);
   assert.equal((await call('POST', '/billing/demo', { plan: 'pro', cycle: 'y' })).status, 403, 'no demo checkout unless DEMO_PAYMENTS=true');
 });
+
+test('media library: keys stay on the server, Pixabay results are normalised, only stock hosts are proxied', async () => {
+  const { handleMedia } = await import('../lib/media.js');
+  const me = { id: 'u1', email: 't@x.com' };
+  const req = p => new Request('https://app.madbot.store/api/media/' + p);
+  // no key: the browser falls back to Openverse
+  assert.equal((await handleMedia(req('search?q=dice'), {}, me, 'search')).status, 404);
+  // signed-out visitors cannot spend the quota
+  assert.equal((await handleMedia(req('search?q=dice'), { PIXABAY_KEY: 'k' }, null, 'search')).status, 401);
+  const seen = [];
+  const f = async (u, o) => {
+    seen.push(String(u));
+    if (String(u).startsWith('https://pixabay.com/api/')) return new Response(JSON.stringify({ totalHits: 60, hits: [{ id: 7, type: 'illustration', tags: 'dice, game, cube', previewURL: 'https://cdn.pixabay.com/p.png', webformatURL: 'https://pixabay.com/get/x.png' }] }), { headers: { 'content-type': 'application/json' } });
+    if (String(u) === 'https://pixabay.com/get/x.png') return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/png' } });
+    return new Response('no', { status: 404 });
+  };
+  const r = await handleMedia(req('search?q=Dice&kind=illustration&page=2'), { PIXABAY_KEY: 'k' }, me, 'search', f);
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.equal(j.provider, 'pixabay');
+  assert.deepEqual(j.items[0], { id: 'pb7', thumb: 'https://cdn.pixabay.com/p.png', full: 'https://pixabay.com/get/x.png', t: 'dice, game, cube', tags: 'dice, game, cube', kind: 'illustration' });
+  assert.equal(j.more, true);
+  assert.match(seen[0], /image_type=illustration/); assert.match(seen[0], /safesearch=true/); assert.match(seen[0], /page=2/); assert.match(seen[0], /q=dice/);
+  assert.ok(!JSON.stringify(j).includes('key='), 'the key never reaches the browser');
+  // image proxy: stock hosts only, images only
+  const img = await handleMedia(req('img?u=' + encodeURIComponent('https://pixabay.com/get/x.png')), { PIXABAY_KEY: 'k' }, me, 'img', f);
+  assert.equal(img.status, 200); assert.equal(img.headers.get('content-type'), 'image/png');
+  for (const bad of ['https://evil.example/x.png', 'http://pixabay.com/get/x.png', 'https://pixabay.com.evil.example/x.png', 'not a url'])
+    assert.equal((await handleMedia(req('img?u=' + encodeURIComponent(bad)), {}, me, 'img', f)).status, 400, bad);
+});

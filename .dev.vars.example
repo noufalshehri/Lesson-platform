@@ -9,3 +9,7 @@ GEMINI_API_KEY=your-key-from-aistudio.google.com
 # OPENAI_COMPAT_BASE_URL=https://api.openai.com/v1   (default; change only for Groq/OpenRouter…)
 # OPENAI_COMPAT_MODEL=gpt-4o-mini   (default)
 # OPENAI_COMPAT_LABEL=OpenAI
+
+# Optional stock image library (studio media library + AI pictures). Without keys Openverse is used.
+# PIXABAY_KEY=
+# PEXELS_KEY=

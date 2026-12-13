@@ -13,6 +13,7 @@
 //   GET|POST|DELETE /api/files        admin images in R2 (binding FILES)
 //   GET  /api/file/<key>              serve an uploaded image
 //   /api/ai/*                         AI educational generator (see lib/ai/service.js)
+//   GET  /api/media/search | /api/media/img   free stock images via Pixabay / Pexels (see lib/media.js)
 //
 // Access rules (mirror the in-Claude version):
 //   data/users/<uid>/...   only that teacher
@@ -20,6 +21,7 @@
 //   catalog/*, config/*    everyone reads, admins write
 
 import { handleAI } from '../../lib/ai/service.js';
+import { handleMedia } from '../../lib/media.js';
 
 const JSONH = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { ...JSONH, ...extra } });
@@ -41,6 +43,7 @@ export async function onRequest(ctx) {
     if (path.startsWith('/file/') && m === 'GET') return serveFile(env, path.slice(6));
     const me = await currentUser(request, env);
     if (path === '/me' && m === 'GET') return me ? json(pub(me, env)) : err('auth', 401);
+    if (path.startsWith('/media/') && m === 'GET') return handleMedia(request, env, me, path.slice(7));
     if (path === '/register' && m === 'POST') return register(request, env);
     if (path === '/login' && m === 'POST') return login(request, env);
     if (path === '/logout' && m === 'POST') return logout(request, env);
