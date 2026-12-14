@@ -107,5 +107,7 @@ async function mlResolve(obj,onStep){const reqs=new Map();
  const walk=(o,fn)=>{if(Array.isArray(o))o.forEach((v,i)=>typeof v==='string'?fn(o,i,v):walk(v,fn));else if(o&&typeof o==='object')Object.keys(o).forEach(k=>typeof o[k]==='string'?fn(o,k,o[k]):walk(o[k],fn))};
  walk(obj,(o,k,v)=>{const m=v.match(ML_REQ);if(m)reqs.set(v,null)});
  if(!reqs.size)return{found:0,filled:0};let i=0,filled=0;
- for(const key of reqs.keys()){const[,kind,q]=key.match(ML_REQ);if(onStep)onStep(++i,reqs.size,q);const v=await mlFirst(kind,q.trim());if(v){reqs.set(key,v);filled++}}
+ /* four at a time: each picture can take a few seconds (Openverse is slow), one by one a deck waited half a minute */
+ const keys=[...reqs.keys()];let next=0;const worker=async()=>{while(next<keys.length){const key=keys[next++];const[,kind,q]=key.match(ML_REQ);const v=await mlFirst(kind,q.trim()).catch(()=>null);if(v){reqs.set(key,v);filled++}if(onStep)onStep(++i,reqs.size,q)}};
+ await Promise.all(Array.from({length:Math.min(4,keys.length)},worker));
  walk(obj,(o,k,v)=>{if(reqs.has(v))o[k]=reqs.get(v)||''});return{found:reqs.size,filled}}
