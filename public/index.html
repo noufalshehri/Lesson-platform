@@ -8,7 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Baloo+Bhaijaan+2:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="img/moe.webp">
-<link rel="stylesheet" href="app.css?v=20261214b">
+<link rel="stylesheet" href="app.css?v=20261214c">
+<script>/* older Safari/Chrome lack light-dark(): resolve it once so colours and dialogs are not transparent */
+if(window.CSS&&CSS.supports&&!CSS.supports('color','light-dark(#000,#fff)')){(function(){var l=document.querySelector('link[href^="app.css"]'),dk=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+fetch(l.href).then(function(r){return r.text()}).then(function(c){var s=document.createElement('style');s.textContent=c.replace(/light-dark\(\s*(#[0-9a-fA-F]+)\s*,\s*(#[0-9a-fA-F]+)\s*\)/g,dk?'$2':'$1');l.parentNode.insertBefore(s,l.nextSibling)})})()}</script>
 </head>
 <body>
 <header class="hd">
@@ -29,28 +32,28 @@
 <canvas id="fx"></canvas>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-<script src="js/core.js?v=20261214b"></script>
-<script src="js/art.js?v=20261214b"></script>
-<script src="js/gender.js?v=20261214b"></script>
-<script src="js/pics.js?v=20261214b"></script>
-<script src="js/picker.js?v=20261214b"></script>
-<script src="js/aifree.js?v=20261214b"></script>
-<script src="js/medialib.js?v=20261214b"></script>
-<script src="js/strategies.js?v=20261214b"></script>
-<script src="js/render.js?v=20261214b"></script>
-<script src="js/content.js?v=20261214b"></script>
-<script src="js/lessons-plus.js?v=20261214b"></script>
-<script src="js/games.js?v=20261214b"></script>
-<script src="js/motivation.js?v=20261214b"></script>
-<script src="js/editor.js?v=20261214b"></script>
-<script src="js/journey.js?v=20261214b"></script>
-<script src="js/classroom.js?v=20261214b"></script>
-<script src="js/extras.js?v=20261214b"></script>
-<script src="js/pages.js?v=20261214b"></script>
-<script src="js/admin.js?v=20261214b"></script>
-<script src="js/strips.js?v=20261214b"></script>
-<script src="js/ai.js?v=20261214b"></script>
-<script src="js/evidence.js?v=20261214b"></script>
-<script src="js/app.js?v=20261214b"></script>
+<script src="js/core.js?v=20261214c"></script>
+<script src="js/art.js?v=20261214c"></script>
+<script src="js/gender.js?v=20261214c"></script>
+<script src="js/pics.js?v=20261214c"></script>
+<script src="js/picker.js?v=20261214c"></script>
+<script src="js/aifree.js?v=20261214c"></script>
+<script src="js/medialib.js?v=20261214c"></script>
+<script src="js/strategies.js?v=20261214c"></script>
+<script src="js/render.js?v=20261214c"></script>
+<script src="js/content.js?v=20261214c"></script>
+<script src="js/lessons-plus.js?v=20261214c"></script>
+<script src="js/games.js?v=20261214c"></script>
+<script src="js/motivation.js?v=20261214c"></script>
+<script src="js/editor.js?v=20261214c"></script>
+<script src="js/journey.js?v=20261214c"></script>
+<script src="js/classroom.js?v=20261214c"></script>
+<script src="js/extras.js?v=20261214c"></script>
+<script src="js/pages.js?v=20261214c"></script>
+<script src="js/admin.js?v=20261214c"></script>
+<script src="js/strips.js?v=20261214c"></script>
+<script src="js/ai.js?v=20261214c"></script>
+<script src="js/evidence.js?v=20261214c"></script>
+<script src="js/app.js?v=20261214c"></script>
 </body>
 </html>
