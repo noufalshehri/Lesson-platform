@@ -226,7 +226,16 @@ function plClick(e){const t=e.target.closest('button');if(!t||t.closest('.sl.gon
  if(t.dataset.timer){const box=t.closest('.tmr'),sec=+box.dataset.sec,v=$('.tmv',box),c=$('.tmc',box);const paint=l=>{v.textContent=`${ar(Math.floor(l/60))}:${ar(String(l%60).padStart(2,'0'))}`;c.style.setProperty('--p',l/sec)};clearInterval(PL.tm);
   if(t.dataset.timer==='reset'){box._l=sec;paint(sec);box.classList.remove('end');$('[data-timer=go]',box).textContent='ابدؤوا';return}
   if(box._run){box._run=0;t.textContent='تابعوا';return}let l=box._l??sec;box._run=1;t.textContent='إيقاف مؤقت';PL.tm=setInterval(()=>{if(!box.isConnected||!box._run){clearInterval(PL.tm);return}l--;box._l=l;paint(Math.max(0,l));if(l<=5&&l>0)sfx('tick');if(l<=0){clearInterval(PL.tm);box._run=0;box.classList.add('end');sfx('end');toast('انتهى وقت النشاط');t.textContent='ابدؤوا'}},1000);return}
- if(a==='cert'){const w=MOT.teams().slice().sort((x,y)=>y.s-x.s)[0];return openDialog(`<h2 class="dh">شهادة الفريق الفائز</h2>${certHTML('فريق '+(w?w.n:''),'لتميّزه وحماسه في درس «'+(PL.title||'')+'»',PL.slides[PL.i].d)}`,{wide:1,focus:false})}
+ if(a==='cert'){const c=MOT.cls(),w=MOT.teams().slice().sort((x,y)=>y.s-x.s)[0],reason='لتميّزه وحماسه في درس «'+(PL.title||'')+'»',dz=PL.slides[PL.i].d;
+  const d=openDialog(`<h2 class="dh">شهادة الفريق الفائز</h2>${certHTML('فريق '+(w?w.n:''),reason,dz)}<div class="acts" style="margin-top:12px"><button class="btn pri" data-certpin>${ic('pin')}علّقيها على لوحة الإنجاز</button></div>`,{wide:1,focus:false});icons();
+  /* the same certificate goes on the class's team achievement wall (التحفيز › لوحة الإنجاز) */
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-certpin]');if(!b)return;
+   if(!c||!w||!w.id)return toast('أنشئي فصلًا بفرق من «فصلي» أولًا، لتُحفظ الشهادة على لوحة إنجازه');
+   c.wall=c.wall||[];const day=isoDay(),title='الفريق الفائز';
+   if(c.wall.some(x=>x.team===w.id&&x.d===day&&x.reason===reason)){b.disabled=true;return toast('هذه الشهادة معلّقة على اللوحة من قبل')}
+   c.wall.push({id:uid(),team:w.id,title,reason:reason.slice(0,90),d:day,dz:DESIGNS[dz]?dz:'gdn'});MOT.log(`شهادة «${title}» لفريق ${w.n}`);MOT.mark();
+   b.disabled=true;b.innerHTML=`${ic('check')}عُلّقت على لوحة الإنجاز`;icons();confetti(120);toast('عُلّقت الشهادة في «التحفيز» ← لوحة الإنجاز')});
+  return d}
  if(t.dataset.speak)return speak(t.dataset.speak);
  if(t.dataset.game)return openGameById(t.dataset.game);
  if(t.dataset.face){sfx('star');toast('شكرًا لصدقكم! كل محاولة تقرّبنا من الفهم');t.parentElement.querySelectorAll('.face').forEach(b=>b.classList.toggle('on',b===t));return}

@@ -64,7 +64,7 @@ let parts=[],fxraf=0;
 function confetti(n=120){if(reduced())return;const fx=uiEl('fx','canvas');fx.width=innerWidth;fx.height=innerHeight;const cols=['#ffc800','#0284c7','#ea580c','#db2777','#16a34a','#7c3aed'];
  for(let i=0;i<n;i++)parts.push({x:innerWidth/2+(Math.random()-.5)*260,y:innerHeight*.45,vx:(Math.random()-.5)*18,vy:-Math.random()*16-5,r:Math.random()*7+5,c:cols[i%6],a:Math.random()*6,life:0});
  if(!fxraf)fxraf=requestAnimationFrame(fxStep)}
-function fxStep(){const fx=$('#fx'),c=fx.getContext('2d');c.clearRect(0,0,fx.width,fx.height);parts=parts.filter(p=>p.life<130&&p.y<fx.height+30);
+function fxStep(){const fx=uiEl('fx','canvas'),c=fx.getContext('2d');c.clearRect(0,0,fx.width,fx.height);parts=parts.filter(p=>p.life<130&&p.y<fx.height+30);
  for(const p of parts){p.life++;p.vy+=.45;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=.2;c.save();c.translate(p.x,p.y);c.rotate(p.a);c.fillStyle=p.c;c.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);c.restore()}
  fxraf=parts.length?requestAnimationFrame(fxStep):0;if(!fxraf)c.clearRect(0,0,fx.width,fx.height)}
 function speak(t){try{const u=new SpeechSynthesisUtterance(String(t));u.lang='ar-SA';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){toast('القراءة الصوتية غير متاحة على هذا الجهاز')}}
